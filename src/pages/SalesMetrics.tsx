@@ -5,6 +5,7 @@ type SaleRow = {
   id: number;
   sale_date: string | null;
   notes: string | null;
+  total_revenue: number | null;
 };
 
 type SaleLineRow = {
@@ -68,9 +69,9 @@ export default function SalesMetrics() {
         setErr("");
 
         const [salesRes, linesRes, invRes] = await Promise.all([
-          supabase.from("sales").select("id,sale_date,notes"),
+          supabase.from("sales").select("id,sale_date,notes,total_revenue"),
           supabase.from("sale_lines").select("sale_id,item_id,units,price,fees"),
-          supabase.from("inventory").select("id,item,cost"),
+          supabase.from("inventory").select("id,item"),
         ]);
 
         if (salesRes.error) throw salesRes.error;
@@ -95,14 +96,6 @@ export default function SalesMetrics() {
     for (const item of inventory) {
       const name = String(item.item ?? item.name ?? "").trim() || "Unknown";
       map.set(item.id, name);
-    }
-    return map;
-  }, [inventory]);
-
-  const invCostById = useMemo(() => {
-    const map = new Map<number, number>();
-    for (const item of inventory) {
-      map.set(item.id, Math.max(0, toNum(item.cost, 0)));
     }
     return map;
   }, [inventory]);
@@ -163,19 +156,19 @@ export default function SalesMetrics() {
 
   const stats = useMemo(() => {
     let totalProfit = 0;
+    let totalRevenue = 0;
     let totalFees = 0;
     let saleCount = 0;
     const products = new Set<string>();
 
-    for (const { lines } of filteredSalesWithLines) {
+    for (const { sale, lines } of filteredSalesWithLines) {
+      totalRevenue += toNum(sale.total_revenue, 0);
       if (lines.length > 0) {
         saleCount++;
         for (const line of lines) {
-          const units = Math.max(0, toNum(line.units, 0));
           const price = toNum(line.price, 0);
           const fees = Math.max(0, toNum(line.fees, 0));
-          const cost = invCostById.get(line.item_id) ?? 0;
-          totalProfit += price - fees - cost * units;
+          totalProfit += price;
           totalFees += fees;
           const name = invNameById.get(line.item_id) ?? "Unknown";
           products.add(name);
@@ -185,11 +178,12 @@ export default function SalesMetrics() {
 
     return {
       totalProfit,
+      totalRevenue,
       totalFees,
       saleCount,
       productCount: products.size,
     };
-  }, [filteredSalesWithLines, invNameById, invCostById]);
+  }, [filteredSalesWithLines, invNameById]);
 
   const groupedItemTotals = useMemo(() => {
     const byItem = new Map<string, { units: number; profit: number }>();
@@ -199,9 +193,7 @@ export default function SalesMetrics() {
         const itemName = invNameById.get(line.item_id) ?? "Unknown";
         const units = Math.max(0, toNum(line.units, 0));
         const price = toNum(line.price, 0);
-        const fees = Math.max(0, toNum(line.fees, 0));
-        const cost = invCostById.get(line.item_id) ?? 0;
-        const profit = price - fees - cost * units;
+        const profit = price;
 
         const current = byItem.get(itemName) ?? { units: 0, profit: 0 };
         current.units += units;
@@ -220,7 +212,7 @@ export default function SalesMetrics() {
         share: totalProfit > 0 ? (values.profit / totalProfit) * 100 : 0,
       }))
       .sort((a, b) => b.units - a.units || b.profit - a.profit);
-  }, [filteredSalesWithLines, invNameById, invCostById]);
+  }, [filteredSalesWithLines, invNameById]);
 
   return (
     <div style={{ padding: "20px 16px 32px", color: "rgba(255,255,255,0.95)", fontFamily: "'Segoe UI', sans-serif" }}>
@@ -612,6 +604,10 @@ export default function SalesMetrics() {
             <div className="kpiValue">{money(stats.totalProfit)}</div>
           </div>
           <div className="kpiCard">
+            <div className="kpiLabel">💵 Total Revenue</div>
+            <div className="kpiValue">{money(stats.totalRevenue)}</div>
+          </div>
+          <div className="kpiCard">
             <div className="kpiLabel">📊 Total Sales</div>
             <div className="kpiValue">{stats.saleCount}</div>
           </div>
@@ -670,14 +666,7 @@ export default function SalesMetrics() {
           ) : (
             <div className="salesList">
               {filteredSalesWithLines.map(({ sale, lines }) => {
-                let saleTotal = 0;
-                for (const line of lines) {
-                  const units = Math.max(0, toNum(line.units, 0));
-                  const price = toNum(line.price, 0);
-                  const fees = Math.max(0, toNum(line.fees, 0));
-                  const cost = invCostById.get(line.item_id) ?? 0;
-                  saleTotal += price - fees - cost * units;
-                }
+                const saleProfit = lines.reduce((sum, line) => sum + toNum(line.price, 0), 0);
 
                 return (
                   <div key={sale.id} className="saleItem">
@@ -686,24 +675,25 @@ export default function SalesMetrics() {
                         <div className="saleDate">Sale #{sale.id} • {sale.sale_date}</div>
                         {sale.notes && <div style={{ fontSize: 12, color: "rgba(255,255,255,0.6)", marginTop: 4 }}>📝 {sale.notes}</div>}
                       </div>
-                      <div className="saleRevenue">{money(saleTotal)}</div>
+                      <div className="saleRevenue">{money(saleProfit)} profit</div>
                     </div>
 
                     <div className="saleItems">
+                      <div className="saleItemRow">
+                        <span className="saleItemName">Total Revenue</span>
+                        <span className="saleItemValue">{money(toNum(sale.total_revenue, 0))}</span>
+                      </div>
                       {lines.map((line, idx) => {
                         const itemName = invNameById.get(line.item_id) ?? "Unknown";
                         const units = toNum(line.units, 0);
                         const price = toNum(line.price, 0);
-                        const fees = Math.max(0, toNum(line.fees, 0));
-                        const cost = invCostById.get(line.item_id) ?? 0;
-                        const lineProfit = price - fees - cost * Math.max(0, units);
 
                         return (
                           <div key={idx} className="saleItemRow">
                             <span className="saleItemName">{itemName}</span>
                             <span className="saleItemValue">
                               {units > 0 ? `${units}x ` : ""}
-                              {money(lineProfit)}
+                              {money(price)}
                             </span>
                           </div>
                         );

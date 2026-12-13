@@ -6,12 +6,18 @@ type RangeKey = "current" | "3" | "6" | "12" | "all";
 type ProfitRow = {
   dateISO: string;
   profit: number;
+  revenue: number;
 };
 
 const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const WEEKLY_SALES_GOAL = 500;
 
 function startOfMonth(d: Date) {
   return new Date(d.getFullYear(), d.getMonth(), 1);
+}
+
+function dateKey(d: Date) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
 function addMonths(d: Date, delta: number) {
@@ -46,7 +52,7 @@ export default function Dashboard() {
     try {
       const salesRes = await supabase
         .from("sales")
-        .select("id,sale_date,created_at")
+        .select("id,sale_date,created_at,total_revenue")
         .order("sale_date", { ascending: false })
         .limit(2000);
 
@@ -68,17 +74,6 @@ export default function Dashboard() {
       if (linesRes.error) throw linesRes.error;
 
       const linesRows = (linesRes.data as any[]) ?? [];
-      const itemIds = Array.from(new Set(linesRows.map((l) => l.item_id).filter(Boolean)));
-
-      const costMap = new Map<number, number>();
-      if (itemIds.length) {
-        const invRes = await supabase.from("inventory").select("id,cost").in("id", itemIds);
-        if (invRes.error) throw invRes.error;
-
-        for (const r of (invRes.data as any[]) ?? []) {
-          costMap.set(Number(r.id), Number(r.cost ?? 0));
-        }
-      }
 
       const linesBySale = new Map<number, any[]>();
       for (const line of linesRows) {
@@ -91,19 +86,15 @@ export default function Dashboard() {
         const sid = Number(sale.id);
         const saleLines = linesBySale.get(sid) ?? [];
 
-        const profit = saleLines.reduce((sum, line) => {
-          const cost = costMap.get(Number(line.item_id)) ?? 0;
-          const units = Number(line.units ?? 0);
-          const price = Number(line.price ?? 0);
-          const fees = Number(line.fees ?? 0);
-          return sum + (price - fees - cost * units);
-        }, 0);
+        const profit = saleLines.reduce((sum, line) => sum + Number(line.price ?? 0), 0);
+        const revenue = Number(sale.total_revenue ?? 0);
 
         const dateISO = String(sale.sale_date ?? "").slice(0, 10) || String(sale.created_at ?? "").slice(0, 10) || "1970-01-01";
 
         return {
           dateISO,
           profit,
+          revenue,
         };
       });
 
@@ -182,6 +173,17 @@ export default function Dashboard() {
   const chartMonthly = monthly;
 
   const maxBar = Math.max(1, ...chartMonthly.map((m) => m.total));
+  const weekStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() - now.getDay());
+  const weekEnd = new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + 6);
+  const weekStartISO = dateKey(weekStart);
+  const todayISO = dateKey(now);
+  const weeklyRevenue = sales.reduce(
+    (total, sale) => sale.dateISO >= weekStartISO && sale.dateISO <= todayISO ? total + sale.revenue : total,
+    0,
+  );
+  const weeklyProgress = Math.min(100, (weeklyRevenue / WEEKLY_SALES_GOAL) * 100);
+  const weeklyRemaining = Math.max(0, WEEKLY_SALES_GOAL - weeklyRevenue);
+  const weekLabel = `${weekStart.toLocaleDateString(undefined, { month: "short", day: "numeric" })} – ${weekEnd.toLocaleDateString(undefined, { month: "short", day: "numeric" })}`;
 
   const RavenLogo = () => (
     <svg viewBox="0 0 120 100" width="72" height="58" aria-label="Raven logo" role="img">
@@ -224,6 +226,31 @@ export default function Dashboard() {
           </button>
         </div>
       </div>
+
+      <section className="dash-weekGoal dash-card" aria-labelledby="weekly-goal-title">
+        <div className="dash-cardHeader">
+          <h2 id="weekly-goal-title">Weekly Sales Goal</h2>
+          <span>Sunday – Saturday · {weekLabel}</span>
+        </div>
+        <div className="dash-weekGoalTotals">
+          <strong>{money(weeklyRevenue)}</strong>
+          <span>of {money(WEEKLY_SALES_GOAL)}</span>
+        </div>
+        <div
+          className="dash-weekGoalTrack"
+          role="progressbar"
+          aria-label="Weekly sales goal progress"
+          aria-valuemin={0}
+          aria-valuemax={WEEKLY_SALES_GOAL}
+          aria-valuenow={Math.min(weeklyRevenue, WEEKLY_SALES_GOAL)}
+        >
+          <div className="dash-weekGoalBar" style={{ width: `${weeklyProgress}%` }} />
+        </div>
+        <div className="dash-weekGoalFooter">
+          <span>{loading ? "Loading this week's sales…" : weeklyRevenue >= WEEKLY_SALES_GOAL ? "Weekly goal reached!" : `${money(weeklyRemaining)} to go`}</span>
+          <span>{weeklyProgress.toFixed(0)}%</span>
+        </div>
+      </section>
 
       <div className="dash-summaryGrid">
         <div className="dash-statCard">
@@ -493,6 +520,52 @@ export default function Dashboard() {
           border-radius: 16px;
           padding: 16px;
           box-shadow: 0 12px 28px rgba(0,0,0,0.2);
+        }
+
+        .dash-weekGoal {
+          margin-bottom: 16px;
+        }
+
+        .dash-weekGoalTotals {
+          display: flex;
+          align-items: baseline;
+          gap: 8px;
+          margin-bottom: 12px;
+        }
+
+        .dash-weekGoalTotals strong {
+          font-size: clamp(1.7rem, 5vw, 2.4rem);
+          font-weight: 900;
+          color: var(--red-3);
+        }
+
+        .dash-weekGoalTotals span,
+        .dash-weekGoalFooter {
+          color: var(--muted);
+          font-size: 0.9rem;
+        }
+
+        .dash-weekGoalTrack {
+          height: 14px;
+          overflow: hidden;
+          border: 1px solid rgba(255,255,255,0.08);
+          border-radius: 999px;
+          background: rgba(255,255,255,0.06);
+        }
+
+        .dash-weekGoalBar {
+          height: 100%;
+          border-radius: inherit;
+          background: linear-gradient(90deg, var(--red-2), var(--red-3));
+          box-shadow: 0 0 18px rgba(255,143,42,0.35);
+          transition: width 180ms ease;
+        }
+
+        .dash-weekGoalFooter {
+          display: flex;
+          justify-content: space-between;
+          gap: 12px;
+          margin-top: 8px;
         }
 
         .dash-cardHeader {

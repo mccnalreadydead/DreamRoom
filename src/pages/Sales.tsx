@@ -13,7 +13,7 @@ type Item = { id: number; name: string; cost?: number | null };
 type Line = {
   itemId: number | null;
   units: number;
-  price: number; // total price for the line (what you sold it for)
+  price: number; // stored in the existing column; the entered value is profit
   fees: number; // optional fees
 };
 
@@ -26,6 +26,7 @@ type RecentSale = {
   item_name?: string | null;
   units?: number | null;
   profit?: number | null;
+  total_revenue?: number | null;
   note?: string | null;
 };
 
@@ -263,6 +264,7 @@ export default function Sales() {
 
   // ✅ Add Sale date: auto-set to today's date (no "None" button)
   const [date, setDate] = useState<string>(todayISO());
+  const [totalRevenue, setTotalRevenue] = useState("");
 
   const [note, setNote] = useState("");
   const [lines, setLines] = useState<Line[]>([{ itemId: null, units: 1, price: 0, fees: 0 }]);
@@ -500,17 +502,9 @@ export default function Sales() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [inventoryChoice]);
 
-  // ✅ Profit math: price - fees - (cost * units)
   const formProfit = useMemo(() => {
-    return lines.reduce((sum, l) => {
-      const item = items.find((i) => i.id === l.itemId);
-      const cost = Number(item?.cost ?? 0);
-      const units = Number(l.units ?? 0);
-      const price = Number(l.price ?? 0);
-      const fees = Number(l.fees ?? 0);
-      return sum + (price - fees - cost * units);
-    }, 0);
-  }, [lines, items]);
+    return lines.reduce((sum, line) => sum + Number(line.price ?? 0), 0);
+  }, [lines]);
 
   const totalProfitAllTime = useMemo(() => {
     const hasProfit = recent.some((r) => typeof r.profit === "number");
@@ -525,7 +519,7 @@ export default function Sales() {
       // 1) Load sale headers (include seller_id)
       const salesRes = await supabase
         .from("sales")
-        .select("id,sale_date,created_at,notes,client_id,seller_id")
+        .select("id,sale_date,created_at,notes,client_id,seller_id,total_revenue")
         .order("sale_date", { ascending: false })
         .limit(200);
 
@@ -614,13 +608,7 @@ export default function Sales() {
 
         const units = saleLines.reduce((sum, l) => sum + Number(l.units ?? 0), 0);
 
-        const profit = saleLines.reduce((sum, l) => {
-          const cost = invMap.get(Number(l.item_id))?.cost ?? 0;
-          const u = Number(l.units ?? 0);
-          const price = Number(l.price ?? 0);
-          const fees = Number(l.fees ?? 0);
-          return sum + (price - fees - cost * u);
-        }, 0);
+        const profit = saleLines.reduce((sum, line) => sum + Number(line.price ?? 0), 0);
 
         return {
           id: sid,
@@ -631,6 +619,7 @@ export default function Sales() {
           item_name,
           units: saleLines.length ? units : null,
           profit: saleLines.length ? profit : null,
+          total_revenue: Number(s.total_revenue ?? 0),
           note: s.notes ?? null,
         };
       });
@@ -719,6 +708,7 @@ export default function Sales() {
             client_id: clientId,
             seller_id: sellerId,
             notes: note || null,
+            total_revenue: Number(totalRevenue || 0),
             // NOTE: not adding inventory fields here to avoid schema changes.
           },
         ])
@@ -753,6 +743,7 @@ export default function Sales() {
 
       // ✅ keep Add Sale date auto-set to today after saving
       setDate(todayISO());
+      setTotalRevenue("");
 
       setNote("");
       setLines([{ itemId: null, units: 1, price: 0, fees: 0 }]);
@@ -1214,6 +1205,21 @@ export default function Sales() {
         </div>
 
         <div style={{ marginTop: 12 }}>
+          <label className="label" htmlFor="sale-total-revenue">Total Revenue</label>
+          <input
+            id="sale-total-revenue"
+            className="input"
+            type="number"
+            min={0}
+            step="0.01"
+            inputMode="decimal"
+            value={totalRevenue}
+            onChange={(e) => setTotalRevenue(e.target.value)}
+            placeholder="Total revenue for this sale"
+          />
+        </div>
+
+        <div style={{ marginTop: 12 }}>
           <div className="label">Client (optional)</div>
           <div className="clientRow">
             <select
@@ -1273,15 +1279,13 @@ export default function Sales() {
         <div className="lineHeader">
           <div>Item</div>
           <div>Units</div>
-          <div>Sale Price</div>
+          <div>Profit</div>
           <div>Fees</div>
           <div className="right">Remove</div>
         </div>
 
         {lines.map((l, i) => {
-          const item = items.find((x) => x.id === l.itemId);
-          const cost = Number(item?.cost ?? 0);
-          const profit = Number(l.price ?? 0) - Number(l.fees ?? 0) - cost * Number(l.units ?? 0);
+          const profit = Number(l.price ?? 0);
 
           return (
             <div key={i} style={{ marginTop: 10 }}>
@@ -1312,7 +1316,7 @@ export default function Sales() {
                     const v = e.target.value;
                     setLine(i, { price: v === "" ? 0 : Number(v) });
                   }}
-                  placeholder="Price Paid"
+                  placeholder="Profit"
                 />
 
                 {/* ✅ same fix for Fees */}

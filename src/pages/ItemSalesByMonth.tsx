@@ -238,9 +238,7 @@ export default function ItemSalesByMonth() {
         const itemName = String(item?.name ?? item?.item ?? `Item #${line.item_id}`).trim() || `Item #${line.item_id}`;
         const units = Math.max(0, toNum(line.units, 0));
         const price = toNum(line.price, 0);
-        const fees = Math.max(0, toNum(line.fees, 0));
-        const cost = Math.max(0, toNum(item?.cost, 0));
-        const profit = price - fees - cost * units;
+        const profit = price;
 
         const current = monthSales.get(itemName) ?? { units: 0, profit: 0 };
         current.units += units;
