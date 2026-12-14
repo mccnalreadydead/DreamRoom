@@ -10,7 +10,9 @@ type ProfitRow = {
 };
 
 const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const WEEKLY_SALES_GOAL = 500;
+const WEEKLY_REVENUE_GOAL = 1000;
+const WEEKLY_PROFIT_GOAL = 500;
+const MONTHLY_PROFIT_GOAL = 3500;
 
 function startOfMonth(d: Date) {
   return new Date(d.getFullYear(), d.getMonth(), 1);
@@ -181,9 +183,18 @@ export default function Dashboard() {
     (total, sale) => sale.dateISO >= weekStartISO && sale.dateISO <= todayISO ? total + sale.revenue : total,
     0,
   );
-  const weeklyProgress = Math.min(100, (weeklyRevenue / WEEKLY_SALES_GOAL) * 100);
-  const weeklyRemaining = Math.max(0, WEEKLY_SALES_GOAL - weeklyRevenue);
+  const weeklyProfit = sales.reduce(
+    (total, sale) => sale.dateISO >= weekStartISO && sale.dateISO <= todayISO ? total + sale.profit : total,
+    0,
+  );
+  const weeklyRevenueProgress = Math.min(100, (weeklyRevenue / WEEKLY_REVENUE_GOAL) * 100);
+  const weeklyProfitProgress = Math.min(100, (weeklyProfit / WEEKLY_PROFIT_GOAL) * 100);
+  const weeklyRevenueRemaining = Math.max(0, WEEKLY_REVENUE_GOAL - weeklyRevenue);
+  const weeklyProfitRemaining = Math.max(0, WEEKLY_PROFIT_GOAL - weeklyProfit);
   const weekLabel = `${weekStart.toLocaleDateString(undefined, { month: "short", day: "numeric" })} – ${weekEnd.toLocaleDateString(undefined, { month: "short", day: "numeric" })}`;
+  const monthlyProfitProgress = Math.min(100, (currentMonthProfit / MONTHLY_PROFIT_GOAL) * 100);
+  const monthlyProfitRemaining = Math.max(0, MONTHLY_PROFIT_GOAL - currentMonthProfit);
+  const monthLabel = now.toLocaleDateString(undefined, { month: "long", year: "numeric" });
 
   const RavenLogo = () => (
     <svg viewBox="0 0 120 100" width="72" height="58" aria-label="Raven logo" role="img">
@@ -227,28 +238,89 @@ export default function Dashboard() {
         </div>
       </div>
 
-      <section className="dash-weekGoal dash-card" aria-labelledby="weekly-goal-title">
-        <div className="dash-cardHeader">
-          <h2 id="weekly-goal-title">Weekly Sales Goal</h2>
-          <span>Sunday – Saturday · {weekLabel}</span>
+      <section className="dash-goalsSection" aria-labelledby="goals-title">
+        <div className="dash-goalsHeading">
+          <div>
+            <h2 id="goals-title">Goals</h2>
+            <span>Weekly and monthly targets</span>
+          </div>
         </div>
-        <div className="dash-weekGoalTotals">
-          <strong>{money(weeklyRevenue)}</strong>
-          <span>of {money(WEEKLY_SALES_GOAL)}</span>
-        </div>
-        <div
-          className="dash-weekGoalTrack"
-          role="progressbar"
-          aria-label="Weekly sales goal progress"
-          aria-valuemin={0}
-          aria-valuemax={WEEKLY_SALES_GOAL}
-          aria-valuenow={Math.min(weeklyRevenue, WEEKLY_SALES_GOAL)}
-        >
-          <div className="dash-weekGoalBar" style={{ width: `${weeklyProgress}%` }} />
-        </div>
-        <div className="dash-weekGoalFooter">
-          <span>{loading ? "Loading this week's sales…" : weeklyRevenue >= WEEKLY_SALES_GOAL ? "Weekly goal reached!" : `${money(weeklyRemaining)} to go`}</span>
-          <span>{weeklyProgress.toFixed(0)}%</span>
+
+        <div className="dash-goalsGrid">
+          <section className="dash-weekGoal dash-card" aria-labelledby="monthly-profit-title">
+            <div className="dash-cardHeader">
+              <h2 id="monthly-profit-title">Monthly Profit Goal</h2>
+              <span>{monthLabel}</span>
+            </div>
+            <div className="dash-weekGoalTotals">
+              <strong>{money(currentMonthProfit)}</strong>
+              <span>of {money(MONTHLY_PROFIT_GOAL)}</span>
+            </div>
+            <div
+              className="dash-weekGoalTrack"
+              role="progressbar"
+              aria-label="Monthly profit goal progress"
+              aria-valuemin={0}
+              aria-valuemax={MONTHLY_PROFIT_GOAL}
+              aria-valuenow={Math.min(currentMonthProfit, MONTHLY_PROFIT_GOAL)}
+            >
+              <div className="dash-weekGoalBar" style={{ width: `${monthlyProfitProgress}%` }} />
+            </div>
+            <div className="dash-weekGoalFooter">
+              <span>{loading ? "Loading this month's sales…" : currentMonthProfit >= MONTHLY_PROFIT_GOAL ? "Monthly goal reached!" : `${money(monthlyProfitRemaining)} to go`}</span>
+              <span>{monthlyProfitProgress.toFixed(0)}%</span>
+            </div>
+          </section>
+
+          <section className="dash-weekGoal dash-card" aria-labelledby="weekly-revenue-title">
+            <div className="dash-cardHeader">
+              <h2 id="weekly-revenue-title">Weekly Revenue Goal</h2>
+              <span>Sunday – Saturday · {weekLabel}</span>
+            </div>
+            <div className="dash-weekGoalTotals">
+              <strong>{money(weeklyRevenue)}</strong>
+              <span>of {money(WEEKLY_REVENUE_GOAL)}</span>
+            </div>
+            <div
+              className="dash-weekGoalTrack"
+              role="progressbar"
+              aria-label="Weekly revenue goal progress"
+              aria-valuemin={0}
+              aria-valuemax={WEEKLY_REVENUE_GOAL}
+              aria-valuenow={Math.min(weeklyRevenue, WEEKLY_REVENUE_GOAL)}
+            >
+              <div className="dash-weekGoalBar" style={{ width: `${weeklyRevenueProgress}%` }} />
+            </div>
+            <div className="dash-weekGoalFooter">
+              <span>{loading ? "Loading this week's sales…" : weeklyRevenue >= WEEKLY_REVENUE_GOAL ? "Weekly goal reached!" : `${money(weeklyRevenueRemaining)} to go`}</span>
+              <span>{weeklyRevenueProgress.toFixed(0)}%</span>
+            </div>
+          </section>
+
+          <section className="dash-weekGoal dash-card" aria-labelledby="weekly-profit-title">
+            <div className="dash-cardHeader">
+              <h2 id="weekly-profit-title">Weekly Profit Goal</h2>
+              <span>Sunday – Saturday · {weekLabel}</span>
+            </div>
+            <div className="dash-weekGoalTotals">
+              <strong>{money(weeklyProfit)}</strong>
+              <span>of {money(WEEKLY_PROFIT_GOAL)}</span>
+            </div>
+            <div
+              className="dash-weekGoalTrack"
+              role="progressbar"
+              aria-label="Weekly profit goal progress"
+              aria-valuemin={0}
+              aria-valuemax={WEEKLY_PROFIT_GOAL}
+              aria-valuenow={Math.min(weeklyProfit, WEEKLY_PROFIT_GOAL)}
+            >
+              <div className="dash-weekGoalBar" style={{ width: `${weeklyProfitProgress}%` }} />
+            </div>
+            <div className="dash-weekGoalFooter">
+              <span>{loading ? "Loading this week's sales…" : weeklyProfit >= WEEKLY_PROFIT_GOAL ? "Weekly goal reached!" : `${money(weeklyProfitRemaining)} to go`}</span>
+              <span>{weeklyProfitProgress.toFixed(0)}%</span>
+            </div>
+          </section>
         </div>
       </section>
 
@@ -522,8 +594,37 @@ export default function Dashboard() {
           box-shadow: 0 12px 28px rgba(0,0,0,0.2);
         }
 
-        .dash-weekGoal {
+        .dash-goalsSection {
           margin-bottom: 16px;
+          padding: 14px;
+          border: 1px solid rgba(255, 143, 42, 0.18);
+          border-radius: 18px;
+          background: rgba(7, 8, 10, 0.38);
+        }
+
+        .dash-goalsHeading {
+          display: flex;
+          align-items: flex-end;
+          justify-content: space-between;
+          margin-bottom: 12px;
+        }
+
+        .dash-goalsHeading h2 {
+          margin: 0 0 3px;
+          font-size: 1.25rem;
+        }
+
+        .dash-goalsHeading span {
+          color: var(--muted);
+          font-size: 0.78rem;
+          letter-spacing: 0.08em;
+          text-transform: uppercase;
+        }
+
+        .dash-goalsGrid {
+          display: grid;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 12px;
         }
 
         .dash-weekGoalTotals {
@@ -694,6 +795,10 @@ export default function Dashboard() {
         @media (max-width: 760px) {
           .dash-page { padding: 12px; }
 
+          .dash-goalsGrid {
+            grid-template-columns: 1fr;
+          }
+
           .dash-kpiGrid {
             grid-template-columns: repeat(2, minmax(0, 1fr));
           }
@@ -722,6 +827,10 @@ export default function Dashboard() {
           .dash-top {
             align-items: flex-start;
             flex-direction: column;
+          }
+
+          .dash-goalsGrid {
+            grid-template-columns: 1fr;
           }
 
           .dash-tools {
