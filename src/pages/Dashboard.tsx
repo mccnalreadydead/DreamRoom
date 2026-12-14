@@ -410,25 +410,6 @@ export default function Dashboard() {
         </div>
       </section>
 
-      <section className="dash-records dash-card" aria-labelledby="monthly-records-title">
-        <div className="dash-recordsIntro">
-          <span>Monthly pace setters</span>
-          <h2 id="monthly-records-title">Your best months so far</h2>
-        </div>
-        <div className="dash-recordsGrid">
-          <div className="dash-record">
-            <span>Record revenue</span>
-            <strong>{recordRevenueMonth ? money(recordRevenueMonth.revenue) : "—"}</strong>
-            <small>{recordRevenueMonth?.label ?? "No sales recorded yet"}</small>
-          </div>
-          <div className="dash-record">
-            <span>Record profit</span>
-            <strong>{recordProfitMonth ? money(recordProfitMonth.profit) : "—"}</strong>
-            <small>{recordProfitMonth?.label ?? "No sales recorded yet"}</small>
-          </div>
-        </div>
-      </section>
-
       <section className="dash-yearlyTracker dash-card" aria-labelledby="yearly-tracker-title">
         <div className="dash-yearlyHeader">
           <div>
@@ -587,6 +568,25 @@ export default function Dashboard() {
           </div>
         </div>
       </div>
+
+      <section className="dash-records dash-card" aria-labelledby="monthly-records-title">
+        <div className="dash-recordsIntro">
+          <span>Monthly records · Pace setters</span>
+          <h2 id="monthly-records-title">Record months</h2>
+        </div>
+        <div className="dash-recordsGrid">
+          <div className="dash-record">
+            <span>Record revenue</span>
+            <strong>{recordRevenueMonth ? money(recordRevenueMonth.revenue) : "—"}</strong>
+            <small>{recordRevenueMonth?.label ?? "No sales recorded yet"}</small>
+          </div>
+          <div className="dash-record">
+            <span>Record profit</span>
+            <strong>{recordProfitMonth ? money(recordProfitMonth.profit) : "—"}</strong>
+            <small>{recordProfitMonth?.label ?? "No sales recorded yet"}</small>
+          </div>
+        </div>
+      </section>
 
       <style>{`
         .dashboardLayout {
@@ -1022,16 +1022,20 @@ export default function Dashboard() {
           grid-template-columns: minmax(180px, .7fr) minmax(0, 1.3fr);
           align-items: center;
           gap: 16px;
-          margin-bottom: 16px;
-          padding: 14px 18px;
-          border-color: rgba(151, 130, 255, .26);
-          background: linear-gradient(110deg, rgba(33, 17, 58, .78), rgba(13, 14, 39, .74), rgba(32, 13, 45, .68));
+          margin-top: 20px;
+          padding: 12px 16px;
+          border-color: rgba(203, 169, 104, .28);
+          background:
+            radial-gradient(ellipse at 10% 55%, rgba(183, 132, 61, .1), transparent 38%),
+            linear-gradient(115deg, rgba(18, 15, 17, .94), rgba(8, 9, 14, .96), rgba(19, 15, 12, .92));
+          box-shadow: 0 12px 30px rgba(0, 0, 0, .28), inset 0 1px 0 rgba(226, 190, 122, .06), 0 0 22px rgba(201, 155, 78, .07);
+          animation: none;
         }
 
         .dash-recordsIntro > span,
         .dash-record > span {
           display: block;
-          color: var(--amber);
+          color: rgba(221, 190, 127, .86);
           font-size: 10px;
           font-weight: 850;
           letter-spacing: .13em;
@@ -1040,8 +1044,8 @@ export default function Dashboard() {
 
         .dash-recordsIntro h2 {
           margin: 4px 0 0;
-          font-size: 1rem;
-          color: var(--text);
+          font-size: .96rem;
+          color: rgba(247, 237, 216, .92);
         }
 
         .dash-recordsGrid {
@@ -1063,7 +1067,8 @@ export default function Dashboard() {
           padding: 9px 12px;
           border: 1px solid rgba(190, 145, 255, .15);
           border-radius: 12px;
-          background: rgba(7, 8, 24, .45);
+          border-color: rgba(201, 165, 101, .16);
+          background: linear-gradient(125deg, rgba(28, 23, 18, .64), rgba(8, 9, 14, .72));
         }
 
         .dash-record > span {
@@ -1076,15 +1081,15 @@ export default function Dashboard() {
           min-width: 0;
           grid-column: 2;
           grid-row: 1 / span 2;
-          color: #f0d7ff;
+          color: #f2dfb6;
           font-size: clamp(1rem, 2vw, 1.2rem);
-          text-shadow: 0 0 14px rgba(192, 132, 255, .35);
+          text-shadow: 0 0 12px rgba(215, 173, 94, .22);
           white-space: nowrap;
           text-align: right;
         }
 
         .dash-record small {
-          color: rgba(211, 199, 240, .7);
+          color: rgba(214, 204, 184, .64);
           font-size: .76rem;
         }
 
