@@ -1,5 +1,5 @@
 // src/components/Layout.tsx
-import { Outlet, NavLink } from "react-router-dom";
+import { Outlet, NavLink, useLocation } from "react-router-dom";
 
 const links = [
   { to: "/", label: "Dashboard", end: true },
@@ -8,13 +8,14 @@ const links = [
   { to: "/sales-metrics", label: "Sales Metrics" },
   { to: "/item-sales", label: "Item % sales" },
   { to: "/tracking", label: "Tracking" },
-  { to: "/new-product", label: "Resell Products" },
-  { to: "/growth", label: "Growth" },
+  { to: "/new-product", label: "Product Cost" },
 ];
 
 export default function Layout() {
+  const isDashboard = useLocation().pathname === "/";
+
   return (
-    <div className="layout">
+    <div className={`layout${isDashboard ? " dashboardLayout" : ""}`}>
       {/* Inline CSS so it NEVER “disappears” due to other css changes */}
       <style>{`
         .layout {

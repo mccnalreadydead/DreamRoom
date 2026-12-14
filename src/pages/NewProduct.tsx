@@ -369,7 +369,7 @@ export default function NewProduct() {
 
       <div className="row">
         <h1 className="npTitle">
-          Resell Products
+          Product Cost
           <span className="sweep" aria-hidden="true" />
         </h1>
       </div>
@@ -445,7 +445,7 @@ export default function NewProduct() {
             </div>
           </div>
 
-          <h2 style={{ marginTop: 24, marginBottom: 16 }}>Your Resell Products</h2>
+          <h2 style={{ marginTop: 24, marginBottom: 16 }}>Your Products</h2>
 
           {products.length === 0 ? (
             <p className="muted" style={{ marginTop: 20, textAlign: "center", padding: "40px 20px", fontSize: 15 }}>

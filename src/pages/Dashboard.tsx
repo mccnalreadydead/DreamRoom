@@ -199,16 +199,16 @@ export default function Dashboard() {
   const RavenLogo = () => (
     <svg viewBox="0 0 120 100" width="72" height="58" aria-label="Raven logo" role="img">
       <g>
-        <circle cx="60" cy="28" r="15" fill="#0f0f10" />
-        <path d="M 72 24 L 92 22 L 77 31 Z" fill="#1b1b1d" />
-        <circle cx="66" cy="24" r="4" fill="#ff8f2a" />
-        <circle cx="67" cy="23" r="1.5" fill="#ffd166" />
-        <ellipse cx="60" cy="50" rx="16" ry="20" fill="#0f0f10" />
-        <path d="M 47 34 Q 26 26 12 39 Q 24 46 38 42 Q 42 40 47 34" fill="#0f0f10" />
-        <path d="M 73 34 Q 95 26 108 39 Q 96 46 82 42 Q 78 40 73 34" fill="#0f0f10" />
-        <path d="M 46 67 Q 38 82 34 96 Q 43 84 48 69 Z" fill="#0f0f10" />
-        <path d="M 60 69 Q 60 88 60 96 Q 67 84 68 70 Z" fill="#0f0f10" />
-        <path d="M 74 67 Q 82 82 86 96 Q 77 84 72 69 Z" fill="#0f0f10" />
+        <circle cx="60" cy="28" r="15" fill="#d9c4ff" />
+        <path d="M 72 24 L 92 22 L 77 31 Z" fill="#b99aff" />
+        <circle cx="66" cy="24" r="4" fill="#79f5ff" />
+        <circle cx="67" cy="23" r="1.5" fill="#ffffff" />
+        <ellipse cx="60" cy="50" rx="16" ry="20" fill="#d9c4ff" />
+        <path d="M 47 34 Q 26 26 12 39 Q 24 46 38 42 Q 42 40 47 34" fill="#d9c4ff" />
+        <path d="M 73 34 Q 95 26 108 39 Q 96 46 82 42 Q 78 40 73 34" fill="#d9c4ff" />
+        <path d="M 46 67 Q 38 82 34 96 Q 43 84 48 69 Z" fill="#d9c4ff" />
+        <path d="M 60 69 Q 60 88 60 96 Q 67 84 68 70 Z" fill="#d9c4ff" />
+        <path d="M 74 67 Q 82 82 86 96 Q 77 84 72 69 Z" fill="#d9c4ff" />
       </g>
     </svg>
   );
@@ -400,34 +400,115 @@ export default function Dashboard() {
       </div>
 
       <style>{`
-        :root {
-          --red-1: #ff8f2a;
-          --red-2: #ff5e00;
-          --red-3: #ffb35f;
-          --black-1: #08090b;
-          --black-2: #111214;
-          --black-3: #19191d;
-          --amber: #ffd3a0;
-          --text: rgba(255,255,255,0.96);
-          --muted: rgba(255,255,255,0.72);
-          --line: rgba(255, 143, 42, 0.24);
+        .dashboardLayout {
+          --red-1: #d9b8ff;
+          --red-2: #8d55ff;
+          --red-3: #ff83df;
+          --black-1: #080511;
+          --black-2: #110b22;
+          --black-3: #1b1234;
+          --amber: #a9f4ff;
+          --text: rgba(249,244,255,0.97);
+          --muted: rgba(223,211,247,0.76);
+          --line: rgba(190, 145, 255, 0.28);
+          position: relative;
+          isolation: isolate;
+          min-height: 100vh;
+          background: #080511;
         }
 
-        * { box-sizing: border-box; }
+        .dashboardLayout * { box-sizing: border-box; }
 
-        body {
-          background: #090a0d;
+        .dashboardLayout::before,
+        .dashboardLayout::after {
+          content: "";
+          position: fixed;
+          inset: 0;
+          z-index: 0;
+          pointer-events: none;
+        }
+
+        .dashboardLayout::before {
+          background:
+            radial-gradient(ellipse at 12% 18%, rgba(109, 56, 205, 0.42), transparent 38%),
+            radial-gradient(ellipse at 84% 32%, rgba(183, 41, 167, 0.28), transparent 34%),
+            radial-gradient(ellipse at 53% 92%, rgba(35, 101, 190, 0.28), transparent 40%),
+            radial-gradient(1px 1px at 12% 18%, rgba(255,255,255,.9) 50%, transparent 100%),
+            radial-gradient(1px 1px at 68% 74%, rgba(207,187,255,.9) 50%, transparent 100%),
+            radial-gradient(1px 1px at 91% 12%, rgba(255,255,255,.8) 50%, transparent 100%),
+            radial-gradient(1px 1px at 32% 86%, rgba(169,244,255,.8) 50%, transparent 100%),
+            #080511;
+          background-size: auto, auto, auto, 190px 170px, 240px 210px, 280px 230px, 210px 190px, auto;
+          animation: dashStarDrift 72s linear infinite alternate;
+        }
+
+        .dashboardLayout::after {
+          inset: -45%;
+          background: conic-gradient(
+            from 35deg at 50% 50%,
+            transparent 0deg,
+            rgba(120, 55, 245, 0.2) 48deg,
+            transparent 105deg,
+            rgba(255, 64, 190, 0.16) 165deg,
+            transparent 225deg,
+            rgba(50, 180, 255, 0.16) 292deg,
+            transparent 360deg
+          );
+          filter: blur(90px);
+          opacity: .8;
+          mix-blend-mode: screen;
+          transform-origin: center;
+          animation: dashNebulaSpin 58s linear infinite;
+        }
+
+        .dashboardLayout > .topNavWrap,
+        .dashboardLayout > .pageWrap {
+          position: relative;
+          z-index: 1;
+        }
+
+        .dashboardLayout .topNav {
+          border-color: rgba(192, 147, 255, 0.32);
+          background: linear-gradient(120deg, rgba(17, 9, 37, 0.78), rgba(31, 12, 49, 0.62), rgba(8, 24, 45, 0.68));
+          box-shadow: 0 18px 60px rgba(0,0,0,.4), 0 0 34px rgba(140,75,255,.17);
+        }
+
+        .dashboardLayout .topNav a {
+          border-color: rgba(191, 157, 255, .24);
+          background: rgba(255,255,255,.025);
+        }
+
+        .dashboardLayout .topNav a:hover,
+        .dashboardLayout .topNav a.active {
+          border-color: rgba(195, 164, 255, .72);
+          background: linear-gradient(120deg, rgba(141,85,255,.3), rgba(255,131,223,.12), rgba(93,200,255,.1));
+          box-shadow: 0 0 22px rgba(166,112,255,.28);
+        }
+
+        .dashboardLayout .brandSub {
+          color: rgba(216, 199, 255, .72);
         }
 
         .dash-page {
+          position: relative;
           min-height: 100vh;
           padding: 16px;
-          background:
-            radial-gradient(circle at top left, rgba(255,143,42,0.22), transparent 26%),
-            radial-gradient(circle at top right, rgba(255,180,71,0.10), transparent 24%),
-            radial-gradient(circle at 50% 100%, rgba(255,94,0,0.10), transparent 30%),
-            linear-gradient(180deg, #070708 0%, #130c07 100%);
+          background: transparent;
           color: var(--text);
+        }
+
+        .dash-page .dash-brandWrap svg {
+          filter: drop-shadow(0 0 13px rgba(193, 145, 255, .55));
+        }
+
+        @keyframes dashStarDrift {
+          from { background-position: 0 0, 0 0, 0 0, 0 0, 50px 35px, 90px 20px, 30px 70px, 0 0; }
+          to { background-position: -50px 30px, 45px -35px, 60px 50px, 190px 170px, -190px 210px, 280px -230px, -210px 190px, 0 0; }
+        }
+
+        @keyframes dashNebulaSpin {
+          from { transform: rotate(0deg) scale(1); }
+          to { transform: rotate(360deg) scale(1.08); }
         }
 
         .dash-top {
@@ -450,7 +531,7 @@ export default function Dashboard() {
           font-size: clamp(1.7rem, 5vw, 2.7rem);
           line-height: 1.1;
           font-weight: 900;
-          background: linear-gradient(135deg, var(--red-1), var(--red-2));
+          background: linear-gradient(135deg, #f1c8ff, #9e6dff 55%, #ff8bdc);
           -webkit-background-clip: text;
           -webkit-text-fill-color: transparent;
         }
@@ -472,9 +553,9 @@ export default function Dashboard() {
           font-weight: 700;
         }
 
-        .btn {
+        .dashboardLayout .btn {
           border: 1px solid var(--line);
-          background: rgba(25, 16, 18, 0.8);
+          background: rgba(22, 12, 42, 0.82);
           color: var(--text);
           border-radius: 10px;
           padding: 10px 12px;
@@ -485,7 +566,7 @@ export default function Dashboard() {
           justify-content: center;
         }
 
-        .btn.primary {
+        .dashboardLayout .btn.primary {
           background: linear-gradient(135deg, var(--red-1), var(--red-2));
           border-color: transparent;
         }
@@ -498,8 +579,8 @@ export default function Dashboard() {
         }
 
         .dash-statCard {
-          background: linear-gradient(135deg, rgba(18, 12, 16, 0.9), rgba(8, 8, 10, 0.9));
-          border: 1px solid var(--line);
+          background: linear-gradient(145deg, rgba(34, 20, 59, .82), rgba(12, 9, 29, .9));
+          border: 1px solid rgba(187, 142, 255, .23);
           border-radius: 14px;
           padding: 14px 16px;
           box-shadow: 0 10px 20px rgba(0,0,0,0.18);
@@ -531,8 +612,8 @@ export default function Dashboard() {
         }
 
         .dash-kpi {
-          background: linear-gradient(135deg, rgba(20,14,16,0.9), rgba(9,9,11,0.9));
-          border: 1px solid var(--line);
+          background: linear-gradient(145deg, rgba(42, 22, 68, .68), rgba(13, 10, 30, .82));
+          border: 1px solid rgba(187, 142, 255, .22);
           border-radius: 14px;
           padding: 14px;
         }
@@ -555,7 +636,7 @@ export default function Dashboard() {
           -webkit-text-fill-color: transparent;
         }
 
-        .smallValue {
+        .dashboardLayout .smallValue {
           font-size: 0.92rem;
         }
 
@@ -578,28 +659,41 @@ export default function Dashboard() {
         }
 
         .dash-error {
-          background: rgba(120, 20, 20, 0.35);
-          color: #ffd5d5;
-          border: 1px solid rgba(255, 100, 100, 0.4);
+          background: rgba(93, 24, 93, 0.4);
+          color: #ffd9ff;
+          border: 1px solid rgba(255, 120, 224, 0.4);
           border-radius: 12px;
           padding: 12px;
           margin-bottom: 16px;
         }
 
         .dash-card {
-          background: linear-gradient(135deg, rgba(15, 11, 13, 0.92), rgba(8, 9, 11, 0.96));
-          border: 1px solid var(--line);
+          background: linear-gradient(145deg, rgba(27, 16, 49, .85), rgba(10, 8, 25, .92));
+          border: 1px solid rgba(187, 142, 255, .25);
           border-radius: 16px;
           padding: 16px;
-          box-shadow: 0 12px 28px rgba(0,0,0,0.2);
+          box-shadow: 0 18px 44px rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.035), 0 0 30px rgba(137,82,255,.08);
+          backdrop-filter: blur(18px);
+          animation: dashFloat 9s ease-in-out infinite;
+        }
+
+        .dash-page .dash-card:nth-of-type(even) {
+          animation-delay: -4.5s;
+        }
+
+        @keyframes dashFloat {
+          0%, 100% { transform: translateY(0); }
+          50% { transform: translateY(-4px); }
         }
 
         .dash-goalsSection {
           margin-bottom: 16px;
           padding: 14px;
-          border: 1px solid rgba(255, 143, 42, 0.18);
+          border: 1px solid rgba(187, 142, 255, 0.22);
           border-radius: 18px;
-          background: rgba(7, 8, 10, 0.38);
+          background: linear-gradient(130deg, rgba(25, 12, 48, .54), rgba(13, 12, 35, .45), rgba(20, 9, 39, .55));
+          box-shadow: inset 0 0 36px rgba(148, 83, 255, .06), 0 14px 40px rgba(0,0,0,.18);
+          backdrop-filter: blur(16px);
         }
 
         .dash-goalsHeading {
@@ -657,8 +751,8 @@ export default function Dashboard() {
         .dash-weekGoalBar {
           height: 100%;
           border-radius: inherit;
-          background: linear-gradient(90deg, var(--red-2), var(--red-3));
-          box-shadow: 0 0 18px rgba(255,143,42,0.35);
+          background: linear-gradient(90deg, #8d55ff, #e873ff 52%, #70e7ff);
+          box-shadow: 0 0 18px rgba(185, 116, 255, .42);
           transition: width 180ms ease;
         }
 
@@ -703,8 +797,8 @@ export default function Dashboard() {
           gap: 12px;
           align-items: center;
           padding: 10px 12px;
-          background: rgba(255,255,255,0.02);
-          border: 1px solid rgba(255,255,255,0.05);
+          background: rgba(143, 102, 210, .075);
+          border: 1px solid rgba(204, 173, 255, .1);
           border-radius: 10px;
         }
 
@@ -730,7 +824,7 @@ export default function Dashboard() {
         .dash-chartWrap {
           border: 1px solid var(--line);
           border-radius: 14px;
-          background: rgba(255,255,255,0.02);
+          background: rgba(19, 13, 38, .52);
           padding: 12px 8px 8px;
           overflow-x: auto;
         }
@@ -761,8 +855,8 @@ export default function Dashboard() {
           display: flex;
           align-items: flex-end;
           justify-content: center;
-          background: rgba(255,255,255,0.03);
-          border: 1px solid rgba(255,255,255,0.04);
+          background: rgba(141, 103, 206, .08);
+          border: 1px solid rgba(204, 173, 255, .1);
           border-radius: 8px 8px 0 0;
           overflow: hidden;
         }
@@ -770,9 +864,9 @@ export default function Dashboard() {
         .dash-bar {
           width: 100%;
           min-height: 10%;
-          background: linear-gradient(180deg, var(--red-3), var(--red-2));
+          background: linear-gradient(180deg, #a9f4ff, #a46cff 45%, #e873ff);
           border-radius: 8px 8px 0 0;
-          box-shadow: inset 0 1px 0 rgba(255,255,255,0.25), 0 0 16px rgba(255,85,85,0.22);
+          box-shadow: inset 0 1px 0 rgba(255,255,255,0.35), 0 0 20px rgba(167,112,255,.38);
         }
 
         .dash-barValue {
@@ -797,6 +891,14 @@ export default function Dashboard() {
 
           .dash-goalsGrid {
             grid-template-columns: 1fr;
+          }
+
+          @media (prefers-reduced-motion: reduce) {
+            .dashboardLayout::before,
+            .dashboardLayout::after,
+            .dash-page .dash-card {
+              animation: none;
+            }
           }
 
           .dash-kpiGrid {
