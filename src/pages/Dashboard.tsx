@@ -9,10 +9,33 @@ type ProfitRow = {
   revenue: number;
 };
 
+type MonthlyRecord = {
+  key: string;
+  label: string;
+  profit: number;
+  revenue: number;
+};
+
+type YearlyTrackerMonth = {
+  key: string;
+  label: string;
+  profit: number;
+  isUpcoming: boolean;
+  difference: number;
+};
+
 const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const WEEKLY_REVENUE_GOAL = 1000;
 const WEEKLY_PROFIT_GOAL = 500;
 const MONTHLY_PROFIT_GOAL = 3500;
+const YEARLY_TRACKER_MONTHS = Array.from({ length: 12 }, (_, index) => {
+  const date = new Date(2026, 11 + index, 1);
+  return {
+    key: ymKey(date),
+    label: date.toLocaleDateString(undefined, { month: "short", year: "numeric" }),
+  };
+});
+const YEARLY_PROFIT_GOAL = MONTHLY_PROFIT_GOAL * YEARLY_TRACKER_MONTHS.length;
 
 function startOfMonth(d: Date) {
   return new Date(d.getFullYear(), d.getMonth(), 1);
@@ -170,6 +193,72 @@ export default function Dashboard() {
     return monthly.find((m) => m.key === key)?.total ?? 0;
   }, [monthly, now]);
 
+  const monthlyRecords = useMemo(() => {
+    const records = new Map<string, MonthlyRecord>();
+
+    for (const sale of sales) {
+      const [year, month] = sale.dateISO.split("-").map(Number);
+      if (!Number.isInteger(year) || !Number.isInteger(month) || month < 1 || month > 12) continue;
+
+      const key = `${year}-${String(month).padStart(2, "0")}`;
+      const record = records.get(key) ?? {
+        key,
+        label: `${MONTH_NAMES[month - 1]} ${year}`,
+        profit: 0,
+        revenue: 0,
+      };
+      record.profit += getProfit(sale);
+      record.revenue += Number.isFinite(sale.revenue) ? sale.revenue : 0;
+      records.set(key, record);
+    }
+
+    return Array.from(records.values());
+  }, [sales]);
+
+  const recordRevenueMonth = monthlyRecords.reduce<MonthlyRecord | null>(
+    (best, record) => !best || record.revenue > best.revenue ? record : best,
+    null,
+  );
+  const recordProfitMonth = monthlyRecords.reduce<MonthlyRecord | null>(
+    (best, record) => !best || record.profit > best.profit ? record : best,
+    null,
+  );
+
+  const yearlyTracker = useMemo(() => {
+    const profitByMonth = new Map(monthlyRecords.map((record) => [record.key, record.profit]));
+    const currentMonthKey = ymKey(startOfMonth(now));
+    const currentMonthIndex = YEARLY_TRACKER_MONTHS.findIndex((month) => month.key === currentMonthKey);
+    const elapsedMonthCount = currentMonthIndex >= 0
+      ? currentMonthIndex + 1
+      : currentMonthKey < YEARLY_TRACKER_MONTHS[0].key ? 0 : YEARLY_TRACKER_MONTHS.length;
+
+    const months: YearlyTrackerMonth[] = YEARLY_TRACKER_MONTHS.map((month, index) => {
+      const profit = profitByMonth.get(month.key) ?? 0;
+      return {
+        ...month,
+        profit,
+        isUpcoming: index >= elapsedMonthCount,
+        difference: profit - MONTHLY_PROFIT_GOAL,
+      };
+    });
+
+    const profitToDate = months
+      .slice(0, elapsedMonthCount)
+      .reduce((total, month) => total + month.profit, 0);
+    const targetToDate = elapsedMonthCount * MONTHLY_PROFIT_GOAL;
+
+    return {
+      months,
+      profitToDate,
+      targetToDate,
+      paceDifference: profitToDate - targetToDate,
+      progress: Math.max(0, Math.min(100, (profitToDate / YEARLY_PROFIT_GOAL) * 100)),
+      currentPaceMonth: elapsedMonthCount === 0
+        ? "cycle start"
+        : YEARLY_TRACKER_MONTHS[elapsedMonthCount - 1].label,
+    };
+  }, [monthlyRecords, now]);
+
   const selectedWindowTotal = useMemo(() => monthly.reduce((sum, item) => sum + item.total, 0), [monthly]);
 
   const chartMonthly = monthly;
@@ -196,28 +285,23 @@ export default function Dashboard() {
   const monthlyProfitRemaining = Math.max(0, MONTHLY_PROFIT_GOAL - currentMonthProfit);
   const monthLabel = now.toLocaleDateString(undefined, { month: "long", year: "numeric" });
 
-  const RavenLogo = () => (
-    <svg viewBox="0 0 120 100" width="72" height="58" aria-label="Raven logo" role="img">
-      <g>
-        <circle cx="60" cy="28" r="15" fill="#d9c4ff" />
-        <path d="M 72 24 L 92 22 L 77 31 Z" fill="#b99aff" />
-        <circle cx="66" cy="24" r="4" fill="#79f5ff" />
-        <circle cx="67" cy="23" r="1.5" fill="#ffffff" />
-        <ellipse cx="60" cy="50" rx="16" ry="20" fill="#d9c4ff" />
-        <path d="M 47 34 Q 26 26 12 39 Q 24 46 38 42 Q 42 40 47 34" fill="#d9c4ff" />
-        <path d="M 73 34 Q 95 26 108 39 Q 96 46 82 42 Q 78 40 73 34" fill="#d9c4ff" />
-        <path d="M 46 67 Q 38 82 34 96 Q 43 84 48 69 Z" fill="#d9c4ff" />
-        <path d="M 60 69 Q 60 88 60 96 Q 67 84 68 70 Z" fill="#d9c4ff" />
-        <path d="M 74 67 Q 82 82 86 96 Q 77 84 72 69 Z" fill="#d9c4ff" />
-      </g>
-    </svg>
+  const NebulaMark = () => (
+    <div className="dash-nebulaMark" aria-hidden="true">
+      <span className="dash-nebulaCloud dash-nebulaCloudOne" />
+      <span className="dash-nebulaCloud dash-nebulaCloudTwo" />
+      <span className="dash-nebulaCore" />
+      <span className="dash-nebulaOrbit" />
+      <span className="dash-nebulaStar dash-nebulaStarOne" />
+      <span className="dash-nebulaStar dash-nebulaStarTwo" />
+      <span className="dash-nebulaStar dash-nebulaStarThree" />
+    </div>
   );
 
   return (
     <div className="dash-page page">
       <div className="dash-top">
         <div className="dash-brandWrap">
-          <RavenLogo />
+          <NebulaMark />
           <div>
             <h1>Dream Room</h1>
           </div>
@@ -321,6 +405,107 @@ export default function Dashboard() {
               <span>{weeklyProfitProgress.toFixed(0)}%</span>
             </div>
           </section>
+        </div>
+      </section>
+
+      <section className="dash-records dash-card" aria-labelledby="monthly-records-title">
+        <div className="dash-recordsIntro">
+          <span>Monthly pace setters</span>
+          <h2 id="monthly-records-title">Your best months so far</h2>
+        </div>
+        <div className="dash-recordsGrid">
+          <div className="dash-record">
+            <span>Record revenue</span>
+            <strong>{recordRevenueMonth ? money(recordRevenueMonth.revenue) : "—"}</strong>
+            <small>{recordRevenueMonth?.label ?? "No sales recorded yet"}</small>
+          </div>
+          <div className="dash-record">
+            <span>Record profit</span>
+            <strong>{recordProfitMonth ? money(recordProfitMonth.profit) : "—"}</strong>
+            <small>{recordProfitMonth?.label ?? "No sales recorded yet"}</small>
+          </div>
+        </div>
+      </section>
+
+      <section className="dash-yearlyTracker dash-card" aria-labelledby="yearly-tracker-title">
+        <div className="dash-yearlyHeader">
+          <div>
+            <span className="dash-yearlyEyebrow">Annual profit tracker</span>
+            <h2 id="yearly-tracker-title">Dec 2026 – Nov 2027</h2>
+            <p>$3,500 profit target each month</p>
+          </div>
+          <div className="dash-annualGoal">
+            <span>Annual goal</span>
+            <strong>{money(YEARLY_PROFIT_GOAL)}</strong>
+          </div>
+        </div>
+
+        <div className="dash-yearlyProgress">
+          <div className="dash-yearlyStats">
+            <div>
+              <span>Profit this cycle</span>
+              <strong>{money(yearlyTracker.profitToDate)}</strong>
+            </div>
+            <div>
+              <span>Target through {yearlyTracker.currentPaceMonth}</span>
+              <strong>{money(yearlyTracker.targetToDate)}</strong>
+            </div>
+            <div className={`dash-paceStatus ${yearlyTracker.paceDifference > 0 ? "ahead" : yearlyTracker.paceDifference < 0 ? "behind" : "onPace"}`}>
+              <span>Current pace</span>
+              <strong>
+                {yearlyTracker.paceDifference > 0
+                  ? `${money(yearlyTracker.paceDifference)} ahead`
+                  : yearlyTracker.paceDifference < 0
+                    ? `${money(Math.abs(yearlyTracker.paceDifference))} behind`
+                    : "On target"}
+              </strong>
+            </div>
+          </div>
+          <div
+            className="dash-yearlyTrack"
+            role="progressbar"
+            aria-label="Annual profit goal progress"
+            aria-valuemin={0}
+            aria-valuemax={YEARLY_PROFIT_GOAL}
+            aria-valuenow={Math.max(0, Math.min(yearlyTracker.profitToDate, YEARLY_PROFIT_GOAL))}
+          >
+            <div className="dash-yearlyBar" style={{ width: `${yearlyTracker.progress}%` }} />
+          </div>
+          <div className="dash-yearlyFootnote">
+            Annual progress: {yearlyTracker.progress.toFixed(0)}% · Pace compares actual profit to the cumulative monthly goal.
+          </div>
+        </div>
+
+        <div className="dash-yearMonths">
+          {yearlyTracker.months.map((month) => {
+            const progress = Math.max(0, Math.min(100, (month.profit / MONTHLY_PROFIT_GOAL) * 100));
+            const isCurrent = month.key === ymKey(startOfMonth(now));
+            const status = month.isUpcoming
+              ? "Upcoming"
+              : month.difference > 0
+                ? `${money(month.difference)} up`
+                : month.difference < 0
+                  ? `${money(Math.abs(month.difference))} short`
+                  : "On target";
+
+            return (
+              <div
+                key={month.key}
+                className={`dash-yearMonth${month.isUpcoming ? " isUpcoming" : ""}${isCurrent ? " isCurrent" : ""}`}
+                aria-label={`${month.label}: ${month.isUpcoming ? "upcoming" : `${money(month.profit)} profit, ${status} against monthly goal`}`}
+              >
+                <div className="dash-yearMonthHeader">
+                  <span>{month.label}</span>
+                  {isCurrent ? <small>Now</small> : null}
+                </div>
+                <strong>{month.isUpcoming ? "—" : money(month.profit)}</strong>
+                <span className="dash-yearMonthStatus">{status}</span>
+                <div className="dash-yearMonthTrack">
+                  <div className="dash-yearMonthBar" style={{ width: `${month.isUpcoming ? 0 : progress}%` }} />
+                </div>
+              </div>
+            );
+          })}
         </div>
       </section>
 
@@ -497,8 +682,99 @@ export default function Dashboard() {
           color: var(--text);
         }
 
-        .dash-page .dash-brandWrap svg {
+        .dash-nebulaMark {
+          position: relative;
+          flex: 0 0 76px;
+          width: 76px;
+          height: 62px;
           filter: drop-shadow(0 0 13px rgba(193, 145, 255, .55));
+          isolation: isolate;
+        }
+
+        .dash-nebulaCloud {
+          position: absolute;
+          border-radius: 50%;
+          filter: blur(5px);
+          mix-blend-mode: screen;
+        }
+
+        .dash-nebulaCloudOne {
+          top: 17px;
+          left: 3px;
+          width: 52px;
+          height: 30px;
+          background: radial-gradient(ellipse, rgba(151, 77, 255, .88), rgba(151, 77, 255, .2) 58%, transparent 76%);
+          animation: dashCloudDrift 7s ease-in-out infinite alternate;
+        }
+
+        .dash-nebulaCloudTwo {
+          top: 8px;
+          right: 1px;
+          width: 49px;
+          height: 38px;
+          background: radial-gradient(ellipse, rgba(255, 91, 211, .7), rgba(55, 190, 255, .28) 54%, transparent 77%);
+          animation: dashCloudDrift 8.5s ease-in-out -2s infinite alternate-reverse;
+        }
+
+        .dash-nebulaCore {
+          position: absolute;
+          top: 19px;
+          left: 29px;
+          width: 18px;
+          height: 18px;
+          border-radius: 50%;
+          background: radial-gradient(circle at 35% 35%, #fff 0 7%, #b8f5ff 16%, #a777ff 43%, rgba(106, 52, 207, .1) 76%);
+          box-shadow: 0 0 10px 4px rgba(178, 126, 255, .7), 0 0 22px 10px rgba(84, 150, 255, .23);
+          animation: dashCorePulse 4.5s ease-in-out infinite;
+        }
+
+        .dash-nebulaOrbit {
+          position: absolute;
+          top: 14px;
+          left: 10px;
+          width: 55px;
+          height: 32px;
+          border: 1px solid rgba(187, 157, 255, .72);
+          border-left-color: rgba(99, 222, 255, .14);
+          border-bottom-color: rgba(255, 122, 224, .45);
+          border-radius: 50%;
+          box-shadow: 0 0 8px rgba(168, 125, 255, .48), inset 0 0 8px rgba(168, 125, 255, .2);
+          transform: rotate(-24deg);
+          animation: dashOrbit 14s linear infinite;
+        }
+
+        .dash-nebulaStar {
+          position: absolute;
+          width: 3px;
+          height: 3px;
+          border-radius: 50%;
+          background: #e8faff;
+          box-shadow: 0 0 7px 2px rgba(151, 231, 255, .8);
+          animation: dashStarTwinkle 2.8s ease-in-out infinite alternate;
+        }
+
+        .dash-nebulaStarOne { top: 9px; left: 18px; }
+        .dash-nebulaStarTwo { top: 43px; right: 9px; animation-delay: -1s; }
+        .dash-nebulaStarThree { top: 14px; right: 5px; width: 2px; height: 2px; animation-delay: -1.8s; }
+
+        @keyframes dashCloudDrift {
+          from { transform: translate(-3px, 2px) scale(.92) rotate(-8deg); }
+          to { transform: translate(4px, -2px) scale(1.12) rotate(9deg); }
+        }
+
+        @keyframes dashCorePulse {
+          0%, 100% { transform: scale(.9); filter: brightness(.9); }
+          50% { transform: scale(1.12); filter: brightness(1.3); }
+        }
+
+        @keyframes dashOrbit {
+          from { transform: rotate(-24deg); }
+          to { transform: rotate(336deg); }
+        }
+
+        @keyframes dashStarTwinkle {
+          from { opacity: .35; transform: scale(.7); }
+          to { opacity: 1; transform: scale(1.35); }
         }
 
         @keyframes dashStarDrift {
@@ -721,6 +997,245 @@ export default function Dashboard() {
           gap: 12px;
         }
 
+        .dash-records {
+          display: grid;
+          grid-template-columns: minmax(180px, .7fr) minmax(0, 1.3fr);
+          align-items: center;
+          gap: 16px;
+          margin-bottom: 16px;
+          padding: 14px 18px;
+          border-color: rgba(151, 130, 255, .26);
+          background: linear-gradient(110deg, rgba(33, 17, 58, .78), rgba(13, 14, 39, .74), rgba(32, 13, 45, .68));
+        }
+
+        .dash-recordsIntro > span,
+        .dash-record > span {
+          display: block;
+          color: var(--amber);
+          font-size: 10px;
+          font-weight: 850;
+          letter-spacing: .13em;
+          text-transform: uppercase;
+        }
+
+        .dash-recordsIntro h2 {
+          margin: 4px 0 0;
+          font-size: 1rem;
+          color: var(--text);
+        }
+
+        .dash-recordsGrid {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 10px;
+        }
+
+        .dash-record {
+          display: grid;
+          grid-template-columns: 1fr auto;
+          align-items: baseline;
+          gap: 2px 12px;
+          padding: 9px 12px;
+          border: 1px solid rgba(190, 145, 255, .15);
+          border-radius: 12px;
+          background: rgba(7, 8, 24, .45);
+        }
+
+        .dash-record > span {
+          color: var(--muted);
+          letter-spacing: .09em;
+        }
+
+        .dash-record strong {
+          grid-column: 2;
+          grid-row: 1 / span 2;
+          color: #f0d7ff;
+          font-size: clamp(1rem, 2vw, 1.2rem);
+          text-shadow: 0 0 14px rgba(192, 132, 255, .35);
+          white-space: nowrap;
+        }
+
+        .dash-record small {
+          color: rgba(211, 199, 240, .7);
+          font-size: .76rem;
+        }
+
+        .dash-yearlyTracker {
+          margin-bottom: 16px;
+          border-color: rgba(128, 189, 255, .25);
+          background: linear-gradient(125deg, rgba(20, 17, 53, .9), rgba(31, 14, 53, .83), rgba(10, 25, 47, .83));
+        }
+
+        .dash-yearlyHeader {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 16px;
+          margin-bottom: 16px;
+        }
+
+        .dash-yearlyEyebrow,
+        .dash-annualGoal > span {
+          color: var(--amber);
+          font-size: 10px;
+          font-weight: 850;
+          letter-spacing: .13em;
+          text-transform: uppercase;
+        }
+
+        .dash-yearlyHeader h2 {
+          margin: 4px 0;
+          font-size: 1.25rem;
+        }
+
+        .dash-yearlyHeader p {
+          margin: 0;
+          color: var(--muted);
+          font-size: .86rem;
+        }
+
+        .dash-annualGoal {
+          flex: 0 0 auto;
+          padding: 10px 14px;
+          border: 1px solid rgba(185, 157, 255, .22);
+          border-radius: 12px;
+          background: rgba(9, 9, 30, .48);
+          text-align: right;
+        }
+
+        .dash-annualGoal strong {
+          display: block;
+          margin-top: 2px;
+          color: #f0d7ff;
+          font-size: 1.35rem;
+          text-shadow: 0 0 16px rgba(192, 132, 255, .35);
+        }
+
+        .dash-yearlyProgress {
+          margin-bottom: 16px;
+          padding: 12px 14px;
+          border: 1px solid rgba(185, 157, 255, .15);
+          border-radius: 14px;
+          background: rgba(7, 8, 24, .38);
+        }
+
+        .dash-yearlyStats {
+          display: grid;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 12px;
+          margin-bottom: 10px;
+        }
+
+        .dash-yearlyStats > div {
+          display: flex;
+          flex-direction: column;
+          gap: 3px;
+        }
+
+        .dash-yearlyStats span {
+          color: var(--muted);
+          font-size: .72rem;
+          letter-spacing: .06em;
+          text-transform: uppercase;
+        }
+
+        .dash-yearlyStats strong {
+          color: var(--text);
+          font-size: 1rem;
+          font-weight: 850;
+        }
+
+        .dash-yearlyStats .ahead strong { color: #9fffd1; }
+        .dash-yearlyStats .behind strong { color: #ff9fca; }
+        .dash-yearlyStats .onPace strong { color: #a9f4ff; }
+
+        .dash-yearlyTrack,
+        .dash-yearMonthTrack {
+          height: 8px;
+          overflow: hidden;
+          border: 1px solid rgba(255,255,255,.09);
+          border-radius: 999px;
+          background: rgba(255,255,255,.06);
+        }
+
+        .dash-yearlyBar,
+        .dash-yearMonthBar {
+          height: 100%;
+          border-radius: inherit;
+          background: linear-gradient(90deg, #7165ff, #d879ff 55%, #70e7ff);
+          box-shadow: 0 0 14px rgba(185, 116, 255, .38);
+          transition: width 180ms ease;
+        }
+
+        .dash-yearlyFootnote {
+          margin-top: 7px;
+          color: rgba(211, 199, 240, .68);
+          font-size: .72rem;
+        }
+
+        .dash-yearMonths {
+          display: grid;
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+          gap: 9px;
+        }
+
+        .dash-yearMonth {
+          min-width: 0;
+          padding: 10px;
+          border: 1px solid rgba(185, 157, 255, .14);
+          border-radius: 12px;
+          background: rgba(8, 8, 27, .47);
+        }
+
+        .dash-yearMonth.isCurrent {
+          border-color: rgba(127, 219, 255, .55);
+          box-shadow: 0 0 18px rgba(106, 169, 255, .14), inset 0 0 14px rgba(106, 169, 255, .06);
+        }
+
+        .dash-yearMonth.isUpcoming {
+          opacity: .63;
+        }
+
+        .dash-yearMonthHeader {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 4px;
+          color: var(--muted);
+          font-size: .72rem;
+          font-weight: 750;
+        }
+
+        .dash-yearMonthHeader small {
+          color: #a9f4ff;
+          font-size: .62rem;
+          text-transform: uppercase;
+        }
+
+        .dash-yearMonth > strong {
+          display: block;
+          margin: 6px 0 2px;
+          color: var(--text);
+          font-size: clamp(.85rem, 1.4vw, 1rem);
+          white-space: nowrap;
+        }
+
+        .dash-yearMonthStatus {
+          display: block;
+          min-height: 1.15em;
+          margin-bottom: 6px;
+          color: var(--muted);
+          font-size: .68rem;
+        }
+
+        .dash-yearMonth:not(.isUpcoming) .dash-yearMonthStatus {
+          color: #ffb6df;
+        }
+
+        .dash-yearMonthTrack {
+          height: 5px;
+        }
+
         .dash-weekGoalTotals {
           display: flex;
           align-items: baseline;
@@ -893,12 +1408,8 @@ export default function Dashboard() {
             grid-template-columns: 1fr;
           }
 
-          @media (prefers-reduced-motion: reduce) {
-            .dashboardLayout::before,
-            .dashboardLayout::after,
-            .dash-page .dash-card {
-              animation: none;
-            }
+          .dash-yearMonths {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
           }
 
           .dash-kpiGrid {
@@ -932,6 +1443,22 @@ export default function Dashboard() {
           }
 
           .dash-goalsGrid {
+            grid-template-columns: 1fr;
+          }
+
+          .dash-yearMonths {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+          }
+
+          .dash-yearlyStats {
+            grid-template-columns: 1fr;
+          }
+
+          .dash-records {
+            grid-template-columns: 1fr;
+          }
+
+          .dash-recordsGrid {
             grid-template-columns: 1fr;
           }
 
@@ -983,6 +1510,18 @@ export default function Dashboard() {
 
           .dash-barLabel {
             font-size: 8px;
+          }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .dashboardLayout::before,
+          .dashboardLayout::after,
+          .dash-page .dash-card,
+          .dash-nebulaCloud,
+          .dash-nebulaCore,
+          .dash-nebulaOrbit,
+          .dash-nebulaStar {
+            animation: none;
           }
         }
       `}</style>
