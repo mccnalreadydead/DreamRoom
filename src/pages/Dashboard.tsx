@@ -333,7 +333,7 @@ export default function Dashboard() {
         </div>
 
         <div className="dash-goalsGrid">
-          <section className="dash-weekGoal dash-card" aria-labelledby="monthly-profit-title">
+          <article className="dash-goalItem" aria-labelledby="monthly-profit-title">
             <div className="dash-cardHeader">
               <h2 id="monthly-profit-title">Monthly Profit Goal</h2>
               <span>{monthLabel}</span>
@@ -356,9 +356,9 @@ export default function Dashboard() {
               <span>{loading ? "Loading this month's sales…" : currentMonthProfit >= MONTHLY_PROFIT_GOAL ? "Monthly goal reached!" : `${money(monthlyProfitRemaining)} to go`}</span>
               <span>{monthlyProfitProgress.toFixed(0)}%</span>
             </div>
-          </section>
+          </article>
 
-          <section className="dash-weekGoal dash-card" aria-labelledby="weekly-revenue-title">
+          <article className="dash-goalItem" aria-labelledby="weekly-revenue-title">
             <div className="dash-cardHeader">
               <h2 id="weekly-revenue-title">Weekly Revenue Goal</h2>
               <span>Sunday – Saturday · {weekLabel}</span>
@@ -381,9 +381,9 @@ export default function Dashboard() {
               <span>{loading ? "Loading this week's sales…" : weeklyRevenue >= WEEKLY_REVENUE_GOAL ? "Weekly goal reached!" : `${money(weeklyRevenueRemaining)} to go`}</span>
               <span>{weeklyRevenueProgress.toFixed(0)}%</span>
             </div>
-          </section>
+          </article>
 
-          <section className="dash-weekGoal dash-card" aria-labelledby="weekly-profit-title">
+          <article className="dash-goalItem" aria-labelledby="weekly-profit-title">
             <div className="dash-cardHeader">
               <h2 id="weekly-profit-title">Weekly Profit Goal</h2>
               <span>Sunday – Saturday · {weekLabel}</span>
@@ -406,7 +406,7 @@ export default function Dashboard() {
               <span>{loading ? "Loading this week's sales…" : weeklyProfit >= WEEKLY_PROFIT_GOAL ? "Weekly goal reached!" : `${money(weeklyProfitRemaining)} to go`}</span>
               <span>{weeklyProfitProgress.toFixed(0)}%</span>
             </div>
-          </section>
+          </article>
         </div>
       </section>
 
@@ -982,7 +982,7 @@ export default function Dashboard() {
 
         .dash-goalsSection {
           margin-bottom: 16px;
-          padding: 14px;
+          padding: 12px;
           border: 1px solid rgba(187, 142, 255, 0.22);
           border-radius: 18px;
           background: linear-gradient(130deg, rgba(25, 12, 48, .54), rgba(13, 12, 35, .45), rgba(20, 9, 39, .55));
@@ -994,17 +994,17 @@ export default function Dashboard() {
           display: flex;
           align-items: flex-end;
           justify-content: space-between;
-          margin-bottom: 12px;
+          margin-bottom: 8px;
         }
 
         .dash-goalsHeading h2 {
           margin: 0 0 3px;
-          font-size: 1.25rem;
+          font-size: 1.1rem;
         }
 
         .dash-goalsHeading span {
           color: var(--muted);
-          font-size: 0.78rem;
+          font-size: 0.7rem;
           letter-spacing: 0.08em;
           text-transform: uppercase;
         }
@@ -1012,7 +1012,81 @@ export default function Dashboard() {
         .dash-goalsGrid {
           display: grid;
           grid-template-columns: repeat(3, minmax(0, 1fr));
-          gap: 12px;
+          gap: 8px;
+        }
+
+        .dash-goalItem {
+          display: grid;
+          min-width: 0;
+          grid-template-columns: minmax(0, 1fr) auto;
+          align-items: start;
+          gap: 7px 10px;
+          padding: 10px 12px;
+          border: 1px solid rgba(187, 142, 255, .18);
+          border-radius: 12px;
+          background: linear-gradient(140deg, rgba(30, 17, 53, .62), rgba(9, 8, 24, .68));
+        }
+
+        .dash-goalItem .dash-cardHeader {
+          grid-column: 1;
+          min-width: 0;
+          margin: 0;
+          gap: 3px;
+        }
+
+        .dash-goalItem .dash-cardHeader h2 {
+          font-size: .88rem;
+          line-height: 1.2;
+        }
+
+        .dash-goalItem .dash-cardHeader span {
+          color: var(--muted);
+          font-size: .62rem;
+          letter-spacing: .03em;
+          line-height: 1.2;
+          text-transform: none;
+        }
+
+        .dash-goalItem .dash-weekGoalTotals {
+          grid-column: 2;
+          grid-row: 1;
+          justify-content: flex-end;
+          gap: 4px;
+          margin: 0;
+          white-space: nowrap;
+        }
+
+        .dash-goalItem .dash-weekGoalTotals strong {
+          font-size: clamp(1rem, 1.7vw, 1.3rem);
+        }
+
+        .dash-goalItem .dash-weekGoalTotals span {
+          font-size: .72rem;
+        }
+
+        .dash-goalItem .dash-weekGoalTrack,
+        .dash-goalItem .dash-weekGoalFooter {
+          grid-column: 1 / -1;
+        }
+
+        .dash-goalItem .dash-weekGoalTrack {
+          height: 7px;
+        }
+
+        .dash-goalItem .dash-weekGoalFooter {
+          gap: 8px;
+          margin-top: -1px;
+          font-size: .72rem;
+          line-height: 1.2;
+        }
+
+        .dash-goalItem .dash-weekGoalFooter span:first-child {
+          min-width: 0;
+          overflow-wrap: anywhere;
+        }
+
+        .dash-goalItem .dash-weekGoalFooter span:last-child {
+          flex: 0 0 auto;
         }
 
         .dash-records {
