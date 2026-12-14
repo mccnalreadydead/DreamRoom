@@ -1017,6 +1017,8 @@ export default function Dashboard() {
 
         .dash-records {
           display: grid;
+          width: 100%;
+          min-width: 0;
           grid-template-columns: minmax(180px, .7fr) minmax(0, 1.3fr);
           align-items: center;
           gap: 16px;
@@ -1044,11 +1046,16 @@ export default function Dashboard() {
 
         .dash-recordsGrid {
           display: grid;
+          width: 100%;
+          min-width: 0;
           grid-template-columns: repeat(2, minmax(0, 1fr));
           gap: 10px;
         }
 
         .dash-record {
+          width: 100%;
+          max-width: 100%;
+          min-width: 0;
           display: grid;
           grid-template-columns: 1fr auto;
           align-items: baseline;
@@ -1060,17 +1067,20 @@ export default function Dashboard() {
         }
 
         .dash-record > span {
+          min-width: 0;
           color: var(--muted);
           letter-spacing: .09em;
         }
 
         .dash-record strong {
+          min-width: 0;
           grid-column: 2;
           grid-row: 1 / span 2;
           color: #f0d7ff;
           font-size: clamp(1rem, 2vw, 1.2rem);
           text-shadow: 0 0 14px rgba(192, 132, 255, .35);
           white-space: nowrap;
+          text-align: right;
         }
 
         .dash-record small {
@@ -1465,6 +1475,14 @@ export default function Dashboard() {
         @media (max-width: 760px) {
           .dash-page { padding: 10px; }
 
+          .dash-records {
+            grid-template-columns: 1fr;
+          }
+
+          .dash-recordsGrid {
+            grid-template-columns: 1fr;
+          }
+
           .dash-goalsGrid {
             grid-template-columns: 1fr;
           }
@@ -1517,10 +1535,35 @@ export default function Dashboard() {
 
           .dash-records {
             grid-template-columns: 1fr;
+            min-width: 0;
+            padding: 12px;
+            overflow: hidden;
           }
 
           .dash-recordsGrid {
             grid-template-columns: 1fr;
+            min-width: 0;
+          }
+
+          .dash-record {
+            grid-template-columns: minmax(0, 1fr);
+            gap: 3px;
+          }
+
+          .dash-record strong {
+            grid-column: 1;
+            grid-row: auto;
+            max-width: 100%;
+            font-size: clamp(.95rem, 5vw, 1.15rem);
+            text-align: left;
+            white-space: normal;
+            overflow-wrap: anywhere;
+            word-break: break-word;
+          }
+
+          .dash-record small {
+            min-width: 0;
+            overflow-wrap: anywhere;
           }
 
           .dash-tools {
@@ -1556,6 +1599,10 @@ export default function Dashboard() {
 
           .dash-brandWrap {
             width: 100%;
+          }
+
+          .dash-brandWrap h1 {
+            font-size: clamp(1.85rem, 8vw, 2.45rem);
           }
 
           .dash-row {
@@ -1597,7 +1644,8 @@ export default function Dashboard() {
           .dash-nebulaCore,
           .dash-nebulaOrbit,
           .dash-nebulaStar,
-          .dash-yearMonth.isCurrent {
+          .dash-yearMonth.isCurrent,
+          .dash-brandWrap h1 {
             animation: none;
           }
         }
