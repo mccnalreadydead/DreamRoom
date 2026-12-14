@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ChangeEvent } from "react";
 import { supabase } from "../supabaseClient";
+import { formatMoney as money } from "../lib/money";
 
 type Timeframe = "month" | "last3" | "last6" | "last12" | "year" | "all";
 
@@ -68,10 +69,6 @@ function toNum(v: any, fallback = 0) {
   const cleaned = String(v).replace(/[^0-9.-]/g, "");
   const n = Number(cleaned);
   return Number.isFinite(n) ? n : fallback;
-}
-
-function money(n: number) {
-  return n.toLocaleString(undefined, { style: "currency", currency: "USD" });
 }
 
 function monthKeyFromISO(iso: string | null) {

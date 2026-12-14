@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { addTracking, getTracking, deleteTracking } from "../lib/store";
+import { formatMoney } from "../lib/money";
 
 export default function Tracking() {
   const [tick, setTick] = useState(0);
@@ -662,7 +663,7 @@ export default function Tracking() {
                         )}
                       </td>
 
-                      <td>{e.cost ? `$${e.cost}` : ""}</td>
+                      <td>{e.cost ? formatMoney(e.cost) : ""}</td>
                       <td>
                         <button className="btn danger" onClick={() => handleDelete(e.id)}>
                           Delete
@@ -706,7 +707,7 @@ export default function Tracking() {
                   </div>
                   <div>
                     <div className="entryLabel">Cost</div>
-                    <div className="entryValue">{e.cost ? `$${e.cost}` : ""}</div>
+                    <div className="entryValue">{e.cost ? formatMoney(e.cost) : ""}</div>
                   </div>
                 </div>
 

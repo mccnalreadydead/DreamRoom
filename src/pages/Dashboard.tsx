@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "../supabaseClient";
+import { formatMoney as money } from "../lib/money";
 
 type RangeKey = "current" | "3" | "6" | "12" | "all";
 
@@ -55,11 +56,6 @@ function ymKey(d: Date) {
 
 function labelMonth(d: Date) {
   return `${MONTH_NAMES[d.getMonth()]} ${String(d.getFullYear()).slice(-2)}`;
-}
-
-function money(n: number) {
-  const v = Number.isFinite(n) ? n : 0;
-  return `$${v.toFixed(2)}`;
 }
 
 export default function Dashboard() {

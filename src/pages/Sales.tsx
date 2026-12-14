@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { supabase } from "../supabaseClient";
 import { Link } from "react-router-dom";
+import { formatMoney } from "../lib/money";
 
 type Client = { id: number; name: string | null };
 type Person = { id: number; name: string | null };
@@ -1172,8 +1173,8 @@ export default function Sales() {
           </h1>
           <div className="muted">
             {totalProfitAllTime == null
-              ? `Total profit (all time): $${(0).toFixed(2)}`
-              : `Total profit (all time): $${totalProfitAllTime.toFixed(2)}`}
+              ? `Total profit (all time): ${formatMoney(0)}`
+              : `Total profit (all time): ${formatMoney(totalProfitAllTime)}`}
           </div>
         </div>
 
@@ -1194,7 +1195,7 @@ export default function Sales() {
             Add Sale
             <span className="addSaleShimmer" aria-hidden="true" />
           </h2>
-          <span className="pillGold">Form profit: ${formProfit.toFixed(2)}</span>
+          <span className="pillGold">Form profit: {formatMoney(formProfit)}</span>
         </div>
 
         <div style={{ marginTop: 12 }}>
@@ -1338,7 +1339,7 @@ export default function Sales() {
                 </button>
               </div>
 
-              <div className="lineProfit">Line profit ${profit.toFixed(2)}</div>
+              <div className="lineProfit">Line profit {formatMoney(profit)}</div>
             </div>
           );
         })}
@@ -1452,7 +1453,7 @@ export default function Sales() {
                   {r.units ?? "—"}
                 </div>
                 <div data-k="Profit" className="right">
-                  {r.profit == null ? "—" : `$${Number(r.profit).toFixed(2)}`}
+                  {r.profit == null ? "—" : formatMoney(Number(r.profit))}
                 </div>
                 <div data-k="Note">{r.note ?? "—"}</div>
                 <div data-k="Actions" className="right">

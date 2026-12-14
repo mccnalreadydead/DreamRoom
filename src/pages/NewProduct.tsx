@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { formatMoney } from "../lib/money";
 
 type Product = {
   id: string;
@@ -434,7 +435,7 @@ export default function NewProduct() {
             <div className="card npCardGlow" style={{ margin: 0 }}>
               <div className="kpiLabel">Avg Margin</div>
               <div className="kpiValue">
-                ${stats.avgMargin.toLocaleString(undefined, { maximumFractionDigits: 2 })}
+                {formatMoney(stats.avgMargin)}
               </div>
             </div>
             <div className="card npCardGlow" style={{ margin: 0 }}>
@@ -467,13 +468,13 @@ export default function NewProduct() {
                     <div style={{ backgroundColor: "rgba(255,255,255,0.03)", borderRadius: 10, padding: 10 }}>
                       <div style={{ color: "rgba(255,255,255,0.55)", fontSize: 11, marginBottom: 6, textTransform: "uppercase", letterSpacing: "0.5px", fontWeight: 600 }}>Price Paid</div>
                       <div style={{ fontSize: "clamp(16px, 3vw, 18px)", fontWeight: 700, color: "rgba(255,255,255,0.92)" }}>
-                        ${p.wholesale.toLocaleString(undefined, { maximumFractionDigits: 2 })}
+                        {formatMoney(p.wholesale)}
                       </div>
                     </div>
                     <div style={{ backgroundColor: "rgba(255,255,255,0.03)", borderRadius: 10, padding: 10 }}>
                       <div style={{ color: "rgba(255,255,255,0.55)", fontSize: 11, marginBottom: 6, textTransform: "uppercase", letterSpacing: "0.5px", fontWeight: 600 }}>Resell</div>
                       <div style={{ fontSize: "clamp(16px, 3vw, 18px)", fontWeight: 700, color: "rgba(255,170,106,0.95)" }}>
-                        ${p.resell.toLocaleString(undefined, { maximumFractionDigits: 2 })}
+                        {formatMoney(p.resell)}
                       </div>
                     </div>
                   </div>
@@ -482,7 +483,7 @@ export default function NewProduct() {
                   <div style={{ backgroundColor: "rgba(255,152,84,0.12)", borderRadius: 10, padding: 12, marginBottom: 14, borderLeft: "4px solid rgba(255,152,84,0.40)" }}>
                     <div style={{ color: "rgba(255,255,255,0.55)", fontSize: 11, marginBottom: 6, textTransform: "uppercase", letterSpacing: "0.5px", fontWeight: 600 }}>Your Margin</div>
                     <div style={{ fontSize: "clamp(18px, 4vw, 22px)", fontWeight: 800, color: "rgba(255,184,132,1)" }}>
-                      ${(p.resell - p.wholesale).toLocaleString(undefined, { maximumFractionDigits: 2 })}
+                      {formatMoney(p.resell - p.wholesale)}
                     </div>
                   </div>
 
