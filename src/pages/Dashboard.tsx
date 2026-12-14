@@ -67,8 +67,7 @@ export default function Dashboard() {
   const [range, setRange] = useState<RangeKey>("6");
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState("");
-
-  const now = new Date();
+  const [now, setNow] = useState(() => new Date());
 
   async function loadSales() {
     setLoading(true);
@@ -136,6 +135,12 @@ export default function Dashboard() {
     loadSales();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    const nextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+    const timer = window.setTimeout(() => setNow(new Date()), Math.max(0, nextMonth.getTime() - Date.now() + 1000));
+    return () => window.clearTimeout(timer);
+  }, [now]);
 
   const getDate = (s: ProfitRow) => {
     const raw = s?.dateISO ?? null;
@@ -258,6 +263,7 @@ export default function Dashboard() {
         : YEARLY_TRACKER_MONTHS[elapsedMonthCount - 1].label,
     };
   }, [monthlyRecords, now]);
+  const visibleYearMonths = yearlyTracker.months.filter((month) => !month.isUpcoming);
 
   const selectedWindowTotal = useMemo(() => monthly.reduce((sum, item) => sum + item.total, 0), [monthly]);
 
@@ -477,7 +483,9 @@ export default function Dashboard() {
         </div>
 
         <div className="dash-yearMonths">
-          {yearlyTracker.months.map((month) => {
+          {visibleYearMonths.length === 0 ? (
+            <div className="dash-yearEmpty">Your first tracker month appears in December 2026.</div>
+          ) : visibleYearMonths.map((month) => {
             const progress = Math.max(0, Math.min(100, (month.profit / MONTHLY_PROFIT_GOAL) * 100));
             const isCurrent = month.key === ymKey(startOfMonth(now));
             const status = month.isUpcoming
@@ -619,12 +627,20 @@ export default function Dashboard() {
             radial-gradient(ellipse at 84% 32%, rgba(183, 41, 167, 0.28), transparent 34%),
             radial-gradient(ellipse at 53% 92%, rgba(35, 101, 190, 0.28), transparent 40%),
             radial-gradient(1px 1px at 12% 18%, rgba(255,255,255,.9) 50%, transparent 100%),
-            radial-gradient(1px 1px at 68% 74%, rgba(207,187,255,.9) 50%, transparent 100%),
+            radial-gradient(1.5px 1.5px at 68% 74%, rgba(207,187,255,.9) 50%, transparent 100%),
             radial-gradient(1px 1px at 91% 12%, rgba(255,255,255,.8) 50%, transparent 100%),
             radial-gradient(1px 1px at 32% 86%, rgba(169,244,255,.8) 50%, transparent 100%),
+            radial-gradient(1.5px 1.5px at 27% 44%, rgba(255,255,255,.82) 50%, transparent 100%),
+            radial-gradient(1px 1px at 77% 52%, rgba(183,155,255,.9) 50%, transparent 100%),
+            radial-gradient(1.5px 1.5px at 4% 71%, rgba(169,244,255,.9) 50%, transparent 100%),
+            radial-gradient(1px 1px at 51% 9%, rgba(255,255,255,.8) 50%, transparent 100%),
+            radial-gradient(1.5px 1.5px at 87% 89%, rgba(255,176,236,.82) 50%, transparent 100%),
+            radial-gradient(1px 1px at 18% 63%, rgba(255,255,255,.9) 50%, transparent 100%),
+            radial-gradient(1.5px 1.5px at 63% 29%, rgba(169,244,255,.84) 50%, transparent 100%),
+            radial-gradient(1px 1px at 43% 93%, rgba(207,187,255,.9) 50%, transparent 100%),
             #080511;
-          background-size: auto, auto, auto, 190px 170px, 240px 210px, 280px 230px, 210px 190px, auto;
-          animation: dashStarDrift 72s linear infinite alternate;
+          background-size: auto, auto, auto, 150px 140px, 230px 190px, 280px 230px, 190px 210px, 120px 160px, 170px 130px, 250px 220px, 320px 260px, 140px 210px, 210px 170px, 180px 230px, 270px 150px, auto;
+          animation: dashStarDrift 54s linear infinite alternate;
         }
 
         .dashboardLayout::after {
@@ -676,6 +692,8 @@ export default function Dashboard() {
 
         .dash-page {
           position: relative;
+          width: 100%;
+          min-width: 0;
           min-height: 100vh;
           padding: 16px;
           background: transparent;
@@ -778,8 +796,8 @@ export default function Dashboard() {
         }
 
         @keyframes dashStarDrift {
-          from { background-position: 0 0, 0 0, 0 0, 0 0, 50px 35px, 90px 20px, 30px 70px, 0 0; }
-          to { background-position: -50px 30px, 45px -35px, 60px 50px, 190px 170px, -190px 210px, 280px -230px, -210px 190px, 0 0; }
+          from { background-position: 0 0, 0 0, 0 0, 0 0, 50px 35px, 90px 20px, 30px 70px, 10px 60px, 60px 15px, 25px 90px, 80px 40px, 35px 25px, 90px 70px, 10px 35px, 70px 80px, 0 0; }
+          to { background-position: -50px 30px, 45px -35px, 60px 50px, 150px 140px, -230px 190px, 280px -230px, -190px 210px, -120px -160px, 170px 130px, -250px -220px, 320px 260px, -140px 210px, 210px -170px, -180px 230px, 270px -150px, 0 0; }
         }
 
         @keyframes dashNebulaSpin {
@@ -873,8 +891,10 @@ export default function Dashboard() {
         }
 
         .dash-statCard strong {
-          font-size: clamp(1.1rem, 4vw, 1.8rem);
+          display: block;
+          font-size: clamp(1rem, 4vw, 1.8rem);
           font-weight: 900;
+          overflow-wrap: anywhere;
           background: linear-gradient(135deg, var(--red-1), var(--red-3));
           -webkit-background-clip: text;
           -webkit-text-fill-color: transparent;
@@ -888,6 +908,7 @@ export default function Dashboard() {
         }
 
         .dash-kpi {
+          min-width: 0;
           background: linear-gradient(145deg, rgba(42, 22, 68, .68), rgba(13, 10, 30, .82));
           border: 1px solid rgba(187, 142, 255, .22);
           border-radius: 14px;
@@ -907,6 +928,7 @@ export default function Dashboard() {
           font-size: 1.1rem;
           font-weight: 800;
           line-height: 1.2;
+          overflow-wrap: anywhere;
           background: linear-gradient(135deg, var(--red-1), var(--red-3));
           -webkit-background-clip: text;
           -webkit-text-fill-color: transparent;
@@ -1188,12 +1210,55 @@ export default function Dashboard() {
         }
 
         .dash-yearMonth.isCurrent {
-          border-color: rgba(127, 219, 255, .55);
-          box-shadow: 0 0 18px rgba(106, 169, 255, .14), inset 0 0 14px rgba(106, 169, 255, .06);
+          border-color: rgba(var(--year-month-color), .72);
+          animation: dashNewMonthGlow 4s ease-in-out infinite;
+        }
+
+        .dash-yearMonth:nth-child(1) { --year-month-color: 180, 128, 255; }
+        .dash-yearMonth:nth-child(2) { --year-month-color: 83, 205, 255; }
+        .dash-yearMonth:nth-child(3) { --year-month-color: 255, 104, 197; }
+        .dash-yearMonth:nth-child(4) { --year-month-color: 182, 104, 255; }
+        .dash-yearMonth:nth-child(5) { --year-month-color: 73, 232, 212; }
+        .dash-yearMonth:nth-child(6) { --year-month-color: 98, 148, 255; }
+        .dash-yearMonth:nth-child(7) { --year-month-color: 255, 88, 157; }
+        .dash-yearMonth:nth-child(8) { --year-month-color: 255, 181, 82; }
+        .dash-yearMonth:nth-child(9) { --year-month-color: 100, 225, 255; }
+        .dash-yearMonth:nth-child(10) { --year-month-color: 146, 105, 255; }
+        .dash-yearMonth:nth-child(11) { --year-month-color: 143, 245, 152; }
+        .dash-yearMonth:nth-child(12) { --year-month-color: 255, 132, 205; }
+
+        .dash-yearMonth.isCurrent > strong,
+        .dash-yearMonth.isCurrent .dash-yearMonthStatus {
+          color: rgb(var(--year-month-color));
+        }
+
+        .dash-yearMonth.isCurrent .dash-yearMonthBar {
+          background: linear-gradient(90deg, rgba(var(--year-month-color), .72), rgb(var(--year-month-color)), #fff);
+          box-shadow: 0 0 12px rgba(var(--year-month-color), .52);
+        }
+
+        @keyframes dashNewMonthGlow {
+          0%, 100% {
+            transform: translateY(0);
+            box-shadow: 0 0 12px rgba(var(--year-month-color), .18), inset 0 0 12px rgba(var(--year-month-color), .05);
+          }
+          50% {
+            transform: translateY(-4px);
+            box-shadow: 0 0 28px rgba(var(--year-month-color), .45), inset 0 0 16px rgba(var(--year-month-color), .1);
+          }
         }
 
         .dash-yearMonth.isUpcoming {
           opacity: .63;
+        }
+
+        .dash-yearEmpty {
+          grid-column: 1 / -1;
+          padding: 14px;
+          border: 1px dashed rgba(185, 157, 255, .24);
+          border-radius: 12px;
+          color: var(--muted);
+          text-align: center;
         }
 
         .dash-yearMonthHeader {
@@ -1402,7 +1467,7 @@ export default function Dashboard() {
         }
 
         @media (max-width: 760px) {
-          .dash-page { padding: 12px; }
+          .dash-page { padding: 10px; }
 
           .dash-goalsGrid {
             grid-template-columns: 1fr;
@@ -1475,7 +1540,22 @@ export default function Dashboard() {
 
           .dash-summaryGrid,
           .dash-kpiGrid {
-            grid-template-columns: 1fr;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+          }
+
+          .dash-statCard,
+          .dash-kpi {
+            padding: 11px;
+          }
+
+          .dash-kpiValue {
+            font-size: .98rem;
+          }
+
+          .dash-select,
+          .dash-tools .btn {
+            min-height: 44px;
           }
 
           .dash-brandWrap {
@@ -1520,7 +1600,8 @@ export default function Dashboard() {
           .dash-nebulaCloud,
           .dash-nebulaCore,
           .dash-nebulaOrbit,
-          .dash-nebulaStar {
+          .dash-nebulaStar,
+          .dash-yearMonth.isCurrent {
             animation: none;
           }
         }
