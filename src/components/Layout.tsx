@@ -1,10 +1,15 @@
 // src/components/Layout.tsx
+import { useEffect, useState } from "react";
 import { Outlet, NavLink, useLocation } from "react-router-dom";
+import { formatMoney } from "../lib/money";
+import { getDreamsBalance } from "../lib/store";
 
-const links = [
+const links: { to: string; label: string; end?: boolean }[] = [
   { to: "/", label: "Dashboard", end: true },
   { to: "/inventory", label: "Inventory" },
+  { to: "/items", label: "Items" },
   { to: "/sales", label: "Input Sale" },
+  { to: "/dreams", label: "DREAMS" },
   { to: "/sales-metrics", label: "Sales Metrics" },
   { to: "/item-sales", label: "Item % sales" },
   { to: "/tracking", label: "Tracking" },
@@ -13,6 +18,17 @@ const links = [
 
 export default function Layout() {
   const isDashboard = useLocation().pathname === "/";
+  const [dreamsTotal, setDreamsTotal] = useState(() => getDreamsBalance());
+
+  useEffect(() => {
+    const refresh = () => setDreamsTotal(getDreamsBalance());
+    window.addEventListener("ad_store_updated", refresh);
+    window.addEventListener("storage", refresh);
+    return () => {
+      window.removeEventListener("ad_store_updated", refresh);
+      window.removeEventListener("storage", refresh);
+    };
+  }, []);
 
   return (
     <div className={`layout${isDashboard ? " dashboardLayout" : ""}`}>
@@ -111,6 +127,7 @@ export default function Layout() {
           <div>
             <div className="brandTitle">☁️ Dream Room ☁️</div>
             <div className="brandSub">Dreamers only ✨</div>
+            <div className="brandSub" aria-live="polite">DREAMS · {formatMoney(dreamsTotal)}</div>
           </div>
         </div>
 
@@ -119,7 +136,7 @@ export default function Layout() {
             <NavLink
               key={l.to}
               to={l.to}
-              end={(l as any).end}
+              end={l.end}
               className={({ isActive }) => (isActive ? "active" : "")}
             >
               {l.label}

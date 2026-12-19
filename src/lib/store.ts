@@ -43,6 +43,7 @@ const K = {
   tracking: "ad_tracking_v1",
   calendar: "ad_calendar_v1",
   pricing: "ad_pricing_v1",
+  dreams: "ad_dreams_v1",
 };
 
 function uid() {
@@ -187,6 +188,16 @@ export function getPricing(): NewItemPrice[] {
 
 export function setPricing(rows: NewItemPrice[]) {
   writeJSON(K.pricing, rows);
+}
+
+export function getDreamsBalance(): number {
+  const balance = Number(readJSON<unknown>(K.dreams, 0));
+  return Number.isFinite(balance) ? balance : 0;
+}
+
+export function setDreamsBalance(balance: number) {
+  if (!Number.isFinite(balance)) throw new Error("Enter a valid DREAMS balance.");
+  writeJSON(K.dreams, Math.round(balance * 100) / 100);
 }
 
 /** Helpers */

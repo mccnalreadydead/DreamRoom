@@ -2,11 +2,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { supabase } from "../supabaseClient";
-import { Link } from "react-router-dom";
 import { formatMoney } from "../lib/money";
-
-type Client = { id: number; name: string | null };
-type Person = { id: number; name: string | null };
+import { getDreamsBalance, setDreamsBalance } from "../lib/store";
 
 // "name" is what the UI needs. We will map either inventory.item or item_catalog.name into this.
 type Item = { id: number; name: string; cost?: number | null };
@@ -14,7 +11,7 @@ type Item = { id: number; name: string; cost?: number | null };
 type Line = {
   itemId: number | null;
   units: number;
-  price: number; // stored in the existing column; the entered value is profit
+  saleAmount: number;
   fees: number; // optional fees
 };
 
@@ -22,8 +19,6 @@ type RecentSale = {
   id: number;
   sale_date?: string | null;
   created_at?: string | null;
-  client_name?: string | null;
-  seller_name?: string | null; // ✅ NEW
   item_name?: string | null;
   units?: number | null;
   profit?: number | null;
@@ -33,6 +28,15 @@ type RecentSale = {
 
 function todayISO() {
   return new Date().toISOString().slice(0, 10);
+}
+
+function calculateLineProfit(line: Line, items: Item[]) {
+  const saleAmount = Number(line.saleAmount ?? 0);
+  const units = Number(line.units ?? 0);
+  const selectedItem = items.find((item) => item.id === line.itemId);
+  const unitCost = Number(selectedItem?.cost ?? 0);
+  if (!Number.isFinite(saleAmount) || !Number.isFinite(units) || !Number.isFinite(unitCost)) return 0;
+  return saleAmount - unitCost * units;
 }
 
 /**
@@ -222,7 +226,7 @@ function ItemSearchDropdown({
   );
 }
 
-type InventoryChoice = "Chad" | "Devan" | "none";
+type InventoryChoice = "Devan" | "none";
 
 export default function Sales() {
   // ✅ Requested labels
@@ -249,12 +253,7 @@ export default function Sales() {
 
   const monthName = (mm: string) => MONTHS.find((x) => x.num === mm)?.name ?? mm;
 
-  const [clients, setClients] = useState<Client[]>([]);
-  const [people, setPeople] = useState<Person[]>([]);
   const [items, setItems] = useState<Item[]>([]);
-
-  const [clientId, setClientId] = useState<number | null>(null);
-  const [sellerId, setSellerId] = useState<number | null>(null);
 
   // ✅ NEW: choose which inventory the sale pulls from
   // ✅ CHANGED: default is "none" so you can save lines without deducting
@@ -265,10 +264,10 @@ export default function Sales() {
 
   // ✅ Add Sale date: auto-set to today's date (no "None" button)
   const [date, setDate] = useState<string>(todayISO());
-  const [totalRevenue, setTotalRevenue] = useState("");
+  const [dreamsAmount, setDreamsAmount] = useState("0");
 
   const [note, setNote] = useState("");
-  const [lines, setLines] = useState<Line[]>([{ itemId: null, units: 1, price: 0, fees: 0 }]);
+  const [lines, setLines] = useState<Line[]>([{ itemId: null, units: 1, saleAmount: 0, fees: 0 }]);
 
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState("");
@@ -287,13 +286,13 @@ export default function Sales() {
   }
 
   function addLine() {
-    setLines((prev) => [...prev, { itemId: null, units: 1, price: 0, fees: 0 }]);
+    setLines((prev) => [...prev, { itemId: null, units: 1, saleAmount: 0, fees: 0 }]);
   }
 
   function removeLine(i: number) {
     setLines((prev) => {
       const next = prev.filter((_, idx) => idx !== i);
-      return next.length ? next : [{ itemId: null, units: 1, price: 0, fees: 0 }];
+      return next.length ? next : [{ itemId: null, units: 1, saleAmount: 0, fees: 0 }];
     });
   }
 
@@ -354,11 +353,8 @@ export default function Sales() {
       }
     }
 
-    // Try (B) separate tables: inventory_chad / inventory_devan (or variants)
-    const tableNamesToTry =
-      choice === "Chad"
-        ? ["inventory_chad", "chad_inventory", "inventory_chad_items"]
-        : ["inventory_devan", "devan_inventory", "inventory_devan_items"];
+    // Try separate Devan inventory table names.
+    const tableNamesToTry = ["inventory_devan", "devan_inventory", "inventory_devan_items"];
 
     for (const t of tableNamesToTry) {
       try {
@@ -466,26 +462,12 @@ export default function Sales() {
     }
   }
 
-  // ✅ inventory + people/clients load
+  // Load items for the selected inventory.
   useEffect(() => {
     const load = async () => {
       setErr("");
       try {
-        const [c, p] = await Promise.all([
-          supabase.from("clients").select("id,name").order("name", { ascending: true }),
-          supabase.from("sales_people").select("id,name").order("name", { ascending: true }),
-        ]);
-
-        if (c.error) throw c.error;
-        if (p.error) throw p.error;
-
-        setClients((c.data as any) ?? []);
-        setPeople((p.data as any) ?? []);
-
-        // ✅ load items for current inventory choice
         await loadItemsForChoice(inventoryChoice);
-
-        console.log("Loaded items:", items.length, items.slice(0, 10));
       } catch (e: any) {
         setErr(e?.message ?? String(e));
       }
@@ -500,12 +482,16 @@ export default function Sales() {
     void loadItemsForChoice(inventoryChoice).catch((e: any) => {
       setErr(e?.message ?? String(e));
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [inventoryChoice]);
 
-  const formProfit = useMemo(() => {
-    return lines.reduce((sum, line) => sum + Number(line.price ?? 0), 0);
-  }, [lines]);
+  const formRevenue = useMemo(
+    () => lines.reduce((sum, line) => sum + (Number.isFinite(Number(line.saleAmount)) ? Number(line.saleAmount) : 0), 0),
+    [lines]
+  );
+  const formProfit = useMemo(
+    () => lines.reduce((sum, line) => sum + calculateLineProfit(line, items), 0),
+    [lines, items]
+  );
 
   const totalProfitAllTime = useMemo(() => {
     const hasProfit = recent.some((r) => typeof r.profit === "number");
@@ -517,10 +503,10 @@ export default function Sales() {
     setLoading(true);
     setErr("");
     try {
-      // 1) Load sale headers (include seller_id)
+      // 1) Load sale headers
       const salesRes = await supabase
         .from("sales")
-        .select("id,sale_date,created_at,notes,client_id,seller_id,total_revenue")
+        .select("id,sale_date,created_at,notes,total_revenue")
         .order("sale_date", { ascending: false })
         .limit(200);
 
@@ -563,33 +549,7 @@ export default function Sales() {
         }
       }
 
-      // 4) Client names
-      const clientIds = Array.from(new Set(salesRows.map((s) => s.client_id).filter(Boolean)));
-      const clientMap = new Map<number, string>();
-
-      if (clientIds.length > 0) {
-        const cRes = await supabase.from("clients").select("id,name").in("id", clientIds);
-        if (cRes.error) throw cRes.error;
-
-        for (const c of (cRes.data as any[]) ?? []) {
-          clientMap.set(Number(c.id), String(c.name ?? "Unnamed"));
-        }
-      }
-
-      // ✅ 5) Seller names (Salesperson column)
-      const sellerIds = Array.from(new Set(salesRows.map((s) => s.seller_id).filter(Boolean)));
-      const sellerMap = new Map<number, string>();
-
-      if (sellerIds.length > 0) {
-        const sRes = await supabase.from("sales_people").select("id,name").in("id", sellerIds);
-        if (!sRes.error) {
-          for (const s of (sRes.data as any[]) ?? []) {
-            sellerMap.set(Number(s.id), String(s.name ?? "Unnamed"));
-          }
-        }
-      }
-
-      // 6) Group lines by sale_id
+      // 4) Group lines by sale_id
       const linesBySale = new Map<number, any[]>();
       for (const l of linesRows) {
         const sid = Number(l.sale_id);
@@ -615,8 +575,6 @@ export default function Sales() {
           id: sid,
           sale_date: s.sale_date ?? null,
           created_at: s.created_at ?? null,
-          client_name: s.client_id ? clientMap.get(Number(s.client_id)) ?? "—" : "—",
-          seller_name: s.seller_id ? sellerMap.get(Number(s.seller_id)) ?? "—" : "—",
           item_name,
           units: saleLines.length ? units : null,
           profit: saleLines.length ? profit : null,
@@ -697,6 +655,11 @@ export default function Sales() {
   async function saveSale() {
     if (!lines.length) return alert("Add at least one line.");
     if (lines.some((l) => !l.itemId)) return alert("Please select an item for every line.");
+    const dreamsContribution = dreamsAmount.trim() === "" ? 0 : Number(dreamsAmount);
+    if (!Number.isFinite(dreamsContribution) || dreamsContribution < 0) {
+      setErr("Enter a DREAMS amount of 0 or more.");
+      return;
+    }
 
     setLoading(true);
     setErr("");
@@ -706,10 +669,8 @@ export default function Sales() {
         .insert([
           {
             sale_date: date ? date : null,
-            client_id: clientId,
-            seller_id: sellerId,
             notes: note || null,
-            total_revenue: Number(totalRevenue || 0),
+            total_revenue: Math.round(formRevenue * 100) / 100,
             // NOTE: not adding inventory fields here to avoid schema changes.
           },
         ])
@@ -725,7 +686,7 @@ export default function Sales() {
         sale_id: saleId,
         item_id: l.itemId,
         units: Number(l.units || 0),
-        price: Number(l.price || 0),
+        price: calculateLineProfit(l, items),
         fees: Number(l.fees || 0),
       }));
 
@@ -734,22 +695,27 @@ export default function Sales() {
         console.warn("sale_lines insert failed (table may not exist):", lineInsert.error.message);
       }
 
-      // ✅ NEW: Deduct from the selected inventory (Chad / Devan) unless "none"
+      // Deduct from inventory unless "none" is selected.
       if (inventoryChoice !== "none") {
         await deductInventoryForSaleLines(inventoryChoice, lines);
       }
 
-      setClientId(null);
-      setSellerId(null);
+      let dreamsError = "";
+      try {
+        setDreamsBalance(getDreamsBalance() + dreamsContribution);
+      } catch (e: unknown) {
+        dreamsError = e instanceof Error ? e.message : "Could not update DREAMS.";
+      }
 
       // ✅ keep Add Sale date auto-set to today after saving
       setDate(todayISO());
-      setTotalRevenue("");
+      setDreamsAmount("0");
 
       setNote("");
-      setLines([{ itemId: null, units: 1, price: 0, fees: 0 }]);
+      setLines([{ itemId: null, units: 1, saleAmount: 0, fees: 0 }]);
 
       await loadRecent();
+      if (dreamsError) setErr(`Sale saved, but ${dreamsError}`);
     } catch (e: any) {
       setErr(e?.message ?? String(e));
     } finally {
@@ -950,14 +916,6 @@ export default function Sales() {
           box-shadow: 0 0 0 2px rgba(255,132,58,0.06), 0 0 18px rgba(255,132,58,0.10);
         }
 
-        .clientRow{
-          display:grid;
-          grid-template-columns: 1fr auto;
-          gap: 10px;
-          margin-top: 12px;
-          align-items: stretch;
-        }
-
         /* make section labels glow subtly */
         .label{
           font-size: 12px;
@@ -1065,10 +1023,9 @@ export default function Sales() {
           box-shadow: 0 0 26px rgba(255,132,58,0.08);
         }
 
-        /* ✅ Added Salesperson column */
         .salesTableHead, .salesTableRow{
           display:grid;
-          grid-template-columns: 150px 140px 160px 1fr 110px 120px 1.2fr 120px;
+          grid-template-columns: 150px 1fr 110px 120px 1.2fr 120px;
           gap: 10px;
           padding: 12px 12px;
           align-items: center;
@@ -1195,7 +1152,10 @@ export default function Sales() {
             Add Sale
             <span className="addSaleShimmer" aria-hidden="true" />
           </h2>
-          <span className="pillGold">Form profit: {formatMoney(formProfit)}</span>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <span className="pillGold">Revenue: {formatMoney(formRevenue)}</span>
+            <span className="pillGold">Profit: {formatMoney(formProfit)}</span>
+          </div>
         </div>
 
         <div style={{ marginTop: 12 }}>
@@ -1206,68 +1166,29 @@ export default function Sales() {
         </div>
 
         <div style={{ marginTop: 12 }}>
-          <label className="label" htmlFor="sale-total-revenue">Total Revenue</label>
+          <label className="label" htmlFor="sale-dreams-amount">DREAMS</label>
           <input
-            id="sale-total-revenue"
+            id="sale-dreams-amount"
             className="input"
             type="number"
             min={0}
             step="0.01"
             inputMode="decimal"
-            value={totalRevenue}
-            onChange={(e) => setTotalRevenue(e.target.value)}
-            placeholder="Total revenue for this sale"
+            value={dreamsAmount}
+            onChange={(e) => setDreamsAmount(e.target.value)}
+            placeholder="0"
           />
         </div>
 
+        {/* Inventory selector */}
         <div style={{ marginTop: 12 }}>
-          <div className="label">Client (optional)</div>
-          <div className="clientRow">
-            <select
-              className="input"
-              value={clientId ?? ""}
-              onChange={(e) => setClientId(e.target.value ? Number(e.target.value) : null)}
-            >
-              <option value="">No client selected</option>
-              {clients.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name ?? "Unnamed"}
-                </option>
-              ))}
-            </select>
-
-            <Link className="btn primary" to="/clients">
-              + New Client
-            </Link>
-          </div>
-        </div>
-
-        <div style={{ marginTop: 12 }}>
-          <div className="label">Salesperson</div>
-          <select
-            className="input"
-            value={sellerId ?? ""}
-            onChange={(e) => setSellerId(e.target.value ? Number(e.target.value) : null)}
-          >
-            <option value="">Select…</option>
-            {people.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name ?? "Unnamed"}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        {/* ✅ Inventory selector (Chad / Devan / none) */}
-        <div style={{ marginTop: 12 }}>
-          <div className="label">Choose inventory (Chad or Devan)</div>
+          <div className="label">Choose inventory</div>
           <select
             className="input"
             value={inventoryChoice}
             onChange={(e) => setInventoryChoice((e.target.value as InventoryChoice) || "none")}
           >
             <option value="none">none/don&apos;t deduct</option>
-            <option value="Chad">Chad</option>
             <option value="Devan">Devan</option>
           </select>
         </div>
@@ -1280,13 +1201,13 @@ export default function Sales() {
         <div className="lineHeader">
           <div>Item</div>
           <div>Units</div>
-          <div>Profit</div>
+          <div>Sale Amount</div>
           <div>Fees</div>
           <div className="right">Remove</div>
         </div>
 
         {lines.map((l, i) => {
-          const profit = Number(l.price ?? 0);
+          const profit = calculateLineProfit(l, items);
 
           return (
             <div key={i} style={{ marginTop: 10 }}>
@@ -1312,12 +1233,12 @@ export default function Sales() {
                   type="number"
                   min={0}
                   inputMode="decimal"
-                  value={l.price === 0 ? "" : l.price}
+                  value={l.saleAmount === 0 ? "" : l.saleAmount}
                   onChange={(e) => {
                     const v = e.target.value;
-                    setLine(i, { price: v === "" ? 0 : Number(v) });
+                    setLine(i, { saleAmount: v === "" ? 0 : Number(v) });
                   }}
-                  placeholder="Profit"
+                  placeholder="Sale amount"
                 />
 
                 {/* ✅ same fix for Fees */}
@@ -1427,8 +1348,6 @@ export default function Sales() {
         <div className="salesTable" style={{ marginTop: 12 }}>
           <div className="salesTableHead">
             <div>Date</div>
-            <div>Client</div>
-            <div>Salesperson</div>
             <div>Item</div>
             <div className="right">Units</div>
             <div className="right">Profit</div>
@@ -1444,8 +1363,6 @@ export default function Sales() {
             filteredRecent.map((r) => (
               <div key={r.id} className="salesTableRow">
                 <div data-k="Date">{(r.sale_date ?? r.created_at ?? "").slice(0, 10) || "—"}</div>
-                <div data-k="Client">{r.client_name ?? "—"}</div>
-                <div data-k="Salesperson">{r.seller_name ?? "—"}</div>
                 <div data-k="Item" className="bold">
                   {r.item_name ?? "—"}
                 </div>
