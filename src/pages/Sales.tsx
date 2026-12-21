@@ -126,10 +126,10 @@ function ItemSearchDropdown({
               width: menuPos.width,
               zIndex: 999999,
               borderRadius: 16,
-              border: "1px solid rgba(60,200,120,0.22)",
+              border: "1px solid rgba(177,150,255,0.32)",
               background: "rgba(0,0,0,0.80)",
               backdropFilter: "blur(14px)",
-              boxShadow: "0 18px 55px rgba(0,0,0,0.45), 0 0 28px rgba(60,200,120,0.10)",
+              boxShadow: "0 18px 55px rgba(0,0,0,0.45), 0 0 28px rgba(137,104,255,0.16)",
               overflow: "hidden",
             }}
             role="listbox"
@@ -185,7 +185,7 @@ function ItemSearchDropdown({
                       width: "100%",
                       padding: "10px 12px",
                       textAlign: "left",
-                      background: value === it.id ? "rgba(60,200,120,0.16)" : "transparent",
+                      background: value === it.id ? "rgba(151,112,255,0.20)" : "transparent",
                       border: 0,
                       color: "rgba(255,255,255,0.92)",
                       cursor: "pointer",

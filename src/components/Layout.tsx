@@ -140,8 +140,8 @@ export default function Layout() {
             <div className="brandTitle">☁️ Dream Room ☁️</div>
             <div className="brandSub">Dreamers only ✨</div>
           </div>
-          <div className="dreamsIndicator" aria-live="polite">
-            DREAMS · {formatMoney(dreamsTotal)}
+          <div className="dreamsIndicator" aria-live="polite" aria-label={`Cash in box ${formatMoney(dreamsTotal)}`}>
+            Box $ · {formatMoney(dreamsTotal)}
           </div>
         </div>
 

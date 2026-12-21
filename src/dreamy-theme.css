@@ -1,0 +1,272 @@
+.layout:not(.dashboardLayout) {
+  position: relative;
+  isolation: isolate;
+  min-height: 100vh;
+  color: #f4efff;
+  background:
+    radial-gradient(ellipse at 12% 0%, rgba(135, 95, 255, .18), transparent 36%),
+    radial-gradient(ellipse at 92% 18%, rgba(83, 190, 255, .12), transparent 32%),
+    radial-gradient(ellipse at 48% 100%, rgba(224, 112, 255, .08), transparent 42%),
+    linear-gradient(180deg, #0b0819 0%, #090a16 54%, #080914 100%);
+}
+
+.layout:not(.dashboardLayout)::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: .3;
+  background-image:
+    radial-gradient(circle at 8% 18%, rgba(255,255,255,.78) 0 1px, transparent 1.7px),
+    radial-gradient(circle at 82% 32%, rgba(185,172,255,.8) 0 1px, transparent 1.8px),
+    radial-gradient(circle at 34% 72%, rgba(128,220,255,.66) 0 1px, transparent 1.8px),
+    radial-gradient(circle at 68% 88%, rgba(255,255,255,.52) 0 1px, transparent 1.6px);
+  background-size: 173px 181px, 239px 227px, 291px 263px, 347px 319px;
+}
+
+.layout:not(.dashboardLayout) .topNav {
+  border-color: rgba(179, 147, 255, .25);
+  background: linear-gradient(135deg, rgba(20, 13, 43, .82), rgba(10, 12, 29, .78));
+  box-shadow: 0 18px 56px rgba(0,0,0,.32), 0 0 32px rgba(145,103,255,.12), inset 0 1px rgba(255,255,255,.06);
+}
+
+.layout:not(.dashboardLayout) .topNav a {
+  border-color: rgba(170, 150, 255, .22);
+  background: linear-gradient(145deg, rgba(255,255,255,.045), rgba(255,255,255,.012));
+  box-shadow: inset 0 1px rgba(255,255,255,.035);
+  transition: border-color .2s ease, background .2s ease, box-shadow .2s ease, transform .2s ease;
+}
+
+.layout:not(.dashboardLayout) .topNav a:hover {
+  border-color: rgba(173, 151, 255, .54);
+  background: rgba(153, 125, 255, .12);
+  box-shadow: 0 0 20px rgba(137, 108, 255, .14);
+  transform: translateY(-1px);
+}
+
+.layout:not(.dashboardLayout) .topNav a.active {
+  border-color: rgba(174, 151, 255, .72);
+  background: linear-gradient(120deg, rgba(151, 112, 255, .28), rgba(88, 194, 255, .13));
+  box-shadow: 0 0 22px rgba(147, 115, 255, .24), inset 0 1px rgba(255,255,255,.12);
+}
+
+.layout:not(.dashboardLayout) .dreamsIndicator {
+  border-color: rgba(184, 155, 255, .38);
+  background: linear-gradient(135deg, rgba(96, 65, 164, .24), rgba(23, 24, 53, .58));
+  color: #e8dcff;
+  box-shadow: 0 0 22px rgba(152, 110, 255, .12), inset 0 1px rgba(255,255,255,.07);
+}
+
+.layout:not(.dashboardLayout) .pageWrap {
+  min-width: 0;
+  padding-bottom: 32px;
+}
+
+.layout:not(.dashboardLayout) .pageWrap > .page,
+.layout:not(.dashboardLayout) .pageWrap > .itemSalesTheme {
+  position: relative;
+  min-width: 0;
+}
+
+.layout:not(.dashboardLayout) .pageWrap h1 {
+  color: #f5edff;
+  background: linear-gradient(105deg, #fff0ff 0%, #c7a6ff 30%, #82dfff 62%, #f5a9df 100%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-shadow: 0 0 24px rgba(155, 126, 255, .22), 0 12px 40px rgba(0,0,0,.42);
+}
+
+.layout:not(.dashboardLayout) .pageWrap h2 {
+  color: #eee8ff;
+}
+
+.layout:not(.dashboardLayout) .pageWrap .card,
+.layout:not(.dashboardLayout) .pageWrap .salesCard,
+.layout:not(.dashboardLayout) .pageWrap .salesMetricsCard,
+.layout:not(.dashboardLayout) .pageWrap .itemSalesCard,
+.layout:not(.dashboardLayout) .pageWrap .itemsPanel,
+.layout:not(.dashboardLayout) .pageWrap .dreamsVault,
+.layout:not(.dashboardLayout) .pageWrap .entryCard {
+  border-color: rgba(177, 150, 255, .22) !important;
+  border-radius: 20px;
+  background: linear-gradient(145deg, rgba(28, 19, 52, .78), rgba(10, 11, 27, .88)) !important;
+  box-shadow: 0 18px 46px rgba(0,0,0,.3), 0 0 28px rgba(137, 104, 255, .08), inset 0 1px rgba(255,255,255,.045) !important;
+  backdrop-filter: blur(16px);
+}
+
+.layout:not(.dashboardLayout) .pageWrap .itemsRow,
+.layout:not(.dashboardLayout) .pageWrap .itemCard,
+.layout:not(.dashboardLayout) .pageWrap .saleItem,
+.layout:not(.dashboardLayout) .pageWrap .kpiCard,
+.layout:not(.dashboardLayout) .pageWrap .kpiBox {
+  border-color: rgba(177, 150, 255, .18) !important;
+  background: linear-gradient(145deg, rgba(25, 18, 46, .72), rgba(11, 12, 27, .82)) !important;
+  box-shadow: 0 10px 30px rgba(0,0,0,.22), inset 0 1px rgba(255,255,255,.035) !important;
+}
+
+.layout:not(.dashboardLayout) .pageWrap .itemsPage {
+  --items-accent: 178, 153, 255 !important;
+}
+
+.layout:not(.dashboardLayout) .pageWrap .dreamsPage {
+  --dream-accent: 184, 160, 255 !important;
+}
+
+.layout:not(.dashboardLayout) .pageWrap .salesMetricsPage {
+  --metrics-accent: 137, 188, 255 !important;
+  background:
+    radial-gradient(ellipse at 88% 0%, rgba(115, 121, 255, .13), transparent 44%),
+    linear-gradient(155deg, rgba(17, 15, 42, .62), rgba(10, 11, 27, .42)) !important;
+}
+
+.layout:not(.dashboardLayout) .pageWrap .itemSalesTheme {
+  --item-sales-accent: 211, 153, 255 !important;
+  background:
+    radial-gradient(ellipse at 88% 0%, rgba(181, 111, 255, .14), transparent 44%),
+    linear-gradient(145deg, rgba(20, 13, 42, .72), rgba(10, 11, 27, .62)) !important;
+}
+
+.layout:not(.dashboardLayout) .pageWrap .salesEarth,
+.layout:not(.dashboardLayout) .pageWrap .trackingSun,
+.layout:not(.dashboardLayout) .pageWrap .npEarth,
+.layout:not(.dashboardLayout) .pageWrap .itemSalesTheme {
+  background-color: transparent !important;
+}
+
+.layout:not(.dashboardLayout) .pageWrap .salesEarth::before,
+.layout:not(.dashboardLayout) .pageWrap .trackingSun::before {
+  background:
+    radial-gradient(ellipse at 12% 7%, rgba(132, 89, 255, .22), transparent 50%),
+    radial-gradient(ellipse at 88% 14%, rgba(65, 184, 255, .14), transparent 48%),
+    radial-gradient(ellipse at 50% 100%, rgba(215, 104, 255, .1), transparent 54%),
+    linear-gradient(180deg, rgba(8, 8, 24, .12), rgba(6, 8, 20, .8)) !important;
+  opacity: .92 !important;
+}
+
+.layout:not(.dashboardLayout) .pageWrap .salesEarth::after,
+.layout:not(.dashboardLayout) .pageWrap .trackingSun::after {
+  opacity: .2 !important;
+  filter: hue-rotate(55deg) saturate(.8) !important;
+}
+
+.layout:not(.dashboardLayout) .pageWrap .npEarth::before,
+.layout:not(.dashboardLayout) .pageWrap .npEarth::after {
+  display: none !important;
+}
+
+.layout:not(.dashboardLayout) .pageWrap .salesEarth .pillGold {
+  border-color: rgba(178, 153, 255, .32) !important;
+  background: rgba(142, 106, 230, .16) !important;
+  color: #e9ddff !important;
+  box-shadow: 0 0 18px rgba(150, 117, 255, .12) !important;
+}
+
+.layout:not(.dashboardLayout) .pageWrap .salesEarth .lineProfit {
+  color: #d3c5ff !important;
+  text-shadow: 0 0 18px rgba(150, 117, 255, .12) !important;
+}
+
+.layout:not(.dashboardLayout) .pageWrap .salesEarth .label,
+.layout:not(.dashboardLayout) .pageWrap .salesEarth .lineHeader {
+  color: #d8d0f7 !important;
+  text-shadow: 0 0 16px rgba(150, 117, 255, .12) !important;
+}
+
+.layout:not(.dashboardLayout) .pageWrap .salesEarth .recentWrap {
+  border-color: rgba(177, 150, 255, .24) !important;
+  box-shadow: 0 18px 60px rgba(0,0,0,.34), 0 0 34px rgba(137, 104, 255, .12) !important;
+}
+
+.layout:not(.dashboardLayout) .pageWrap .salesTitle h1,
+.layout:not(.dashboardLayout) .pageWrap .trackTitle,
+.layout:not(.dashboardLayout) .pageWrap .npTitle {
+  text-shadow: 0 0 24px rgba(155, 126, 255, .28), 0 0 46px rgba(83, 190, 255, .12), 0 16px 48px rgba(0,0,0,.52) !important;
+}
+
+.layout:not(.dashboardLayout) .pageWrap input,
+.layout:not(.dashboardLayout) .pageWrap select,
+.layout:not(.dashboardLayout) .pageWrap textarea {
+  border-color: rgba(177, 155, 255, .22);
+  border-radius: 12px;
+  background-color: rgba(10, 10, 26, .86);
+  color: #f4efff;
+  accent-color: #b69aff;
+}
+
+.layout:not(.dashboardLayout) .pageWrap input:focus,
+.layout:not(.dashboardLayout) .pageWrap select:focus,
+.layout:not(.dashboardLayout) .pageWrap textarea:focus {
+  border-color: rgba(180, 155, 255, .64) !important;
+  box-shadow: 0 0 0 3px rgba(150, 116, 255, .16), 0 0 22px rgba(135, 110, 255, .1) !important;
+  outline: none;
+}
+
+.layout:not(.dashboardLayout) .pageWrap button:not(.danger):not(.xBtn) {
+  border-color: rgba(177, 155, 255, .27);
+  background: linear-gradient(135deg, rgba(67, 47, 112, .48), rgba(24, 27, 62, .68));
+  color: #f5f0ff;
+  box-shadow: 0 8px 22px rgba(0,0,0,.2), inset 0 1px rgba(255,255,255,.07);
+}
+
+.layout:not(.dashboardLayout) .pageWrap button:not(.danger):not(.xBtn):hover {
+  border-color: rgba(190, 169, 255, .58);
+  background: linear-gradient(135deg, rgba(103, 75, 166, .58), rgba(34, 47, 90, .78));
+  box-shadow: 0 10px 26px rgba(105, 82, 195, .2), inset 0 1px rgba(255,255,255,.1);
+}
+
+.layout:not(.dashboardLayout) .pageWrap button.primary,
+.layout:not(.dashboardLayout) .pageWrap .btn.primary {
+  border-color: rgba(174, 154, 255, .48);
+  background: linear-gradient(115deg, #8764e8, #637be8 58%, #53bde8);
+  box-shadow: 0 8px 24px rgba(113, 100, 222, .22), inset 0 1px rgba(255,255,255,.16);
+}
+
+.layout:not(.dashboardLayout) .pageWrap button.danger,
+.layout:not(.dashboardLayout) .pageWrap .itemsDeleteBtn {
+  border-color: rgba(255, 133, 174, .38);
+  background: linear-gradient(135deg, rgba(95, 39, 77, .5), rgba(37, 19, 44, .75));
+  color: #ffd2e4;
+}
+
+.layout:not(.dashboardLayout) .pageWrap button:focus-visible,
+.layout:not(.dashboardLayout) .topNav a:focus-visible {
+  outline: 2px solid rgba(175, 151, 255, .8);
+  outline-offset: 3px;
+}
+
+@media (max-width: 640px) {
+  .layout:not(.dashboardLayout) .topNavWrap {
+    padding: 12px 12px 8px;
+  }
+
+  .layout:not(.dashboardLayout) .topNav {
+    gap: 8px;
+    padding: 8px;
+  }
+
+  .layout:not(.dashboardLayout) .topNav a {
+    min-height: 42px;
+    padding: 0 12px;
+  }
+
+  .layout:not(.dashboardLayout) .pageWrap {
+    padding: 0 12px 24px;
+  }
+
+  .layout:not(.dashboardLayout) .pageWrap > .page,
+  .layout:not(.dashboardLayout) .pageWrap > .itemSalesTheme {
+    max-width: 100%;
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .layout:not(.dashboardLayout) .pageWrap input,
+  .layout:not(.dashboardLayout) .pageWrap select,
+  .layout:not(.dashboardLayout) .pageWrap textarea,
+  .layout:not(.dashboardLayout) .pageWrap button:not(.xBtn) {
+    min-height: 44px;
+    font-size: 16px;
+  }
+}

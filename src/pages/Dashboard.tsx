@@ -391,7 +391,7 @@ export default function Dashboard() {
           <article className="dash-goalItem" aria-labelledby="weekly-revenue-title">
             <div className="dash-cardHeader">
               <h2 id="weekly-revenue-title">Weekly Revenue Goal</h2>
-              <span>Sunday – Saturday · {weekLabel}</span>
+              <span>This week · {weekLabel}</span>
             </div>
             <div className="dash-weekGoalTotals">
               <strong>{money(weeklyRevenue)}</strong>
@@ -416,7 +416,7 @@ export default function Dashboard() {
           <article className="dash-goalItem" aria-labelledby="weekly-profit-title">
             <div className="dash-cardHeader">
               <h2 id="weekly-profit-title">Weekly Profit Goal</h2>
-              <span>Sunday – Saturday · {weekLabel}</span>
+              <span>This week · {weekLabel}</span>
             </div>
             <div className="dash-weekGoalTotals">
               <strong>{money(weeklyProfit)}</strong>
@@ -558,7 +558,7 @@ export default function Dashboard() {
         </div>
 
         <div className="dash-kpi">
-          <div className="dash-kpiLabel">Total</div>
+          <div className="dash-kpiLabel">Total profit</div>
           <div className="dash-kpiValue">{money(monthly.reduce((sum, item) => sum + item.total, 0))}</div>
         </div>
 
@@ -571,7 +571,7 @@ export default function Dashboard() {
         </div>
 
         <div className="dash-kpi">
-          <div className="dash-kpiLabel">Avg / month</div>
+          <div className="dash-kpiLabel">Avg profit / month</div>
           <div className="dash-kpiValue">{money(selectedWindowTotal / Math.max(1, monthly.length))}</div>
         </div>
       </div>
@@ -644,8 +644,8 @@ export default function Dashboard() {
           --black-3: #1b1234;
           --amber: #a9f4ff;
           --text: rgba(249,244,255,0.97);
-          --muted: rgba(223,211,247,0.76);
-          --line: rgba(190, 145, 255, 0.28);
+          --muted: rgba(232,224,250,0.84);
+          --line: rgba(197, 165, 255, 0.34);
           position: relative;
           isolation: isolate;
           min-height: 100vh;
@@ -683,6 +683,7 @@ export default function Dashboard() {
             #080511;
           background-size: auto, auto, auto, 150px 140px, 230px 190px, 280px 230px, 190px 210px, 120px 160px, 170px 130px, 250px 220px, 320px 260px, 140px 210px, 210px 170px, 180px 230px, 270px 150px, auto;
           animation: dashStarDrift 54s linear infinite alternate;
+          opacity: .78;
         }
 
         .dashboardLayout::after {
@@ -698,7 +699,7 @@ export default function Dashboard() {
             transparent 360deg
           );
           filter: blur(90px);
-          opacity: .8;
+          opacity: .55;
           mix-blend-mode: screen;
           transform-origin: center;
           animation: dashNebulaSpin 58s linear infinite;
@@ -735,8 +736,10 @@ export default function Dashboard() {
         .dash-page {
           position: relative;
           width: 100%;
+          max-width: 1480px;
           min-width: 0;
           min-height: 100vh;
+          margin: 0 auto;
           padding: 16px;
           background: transparent;
           color: var(--text);
@@ -872,7 +875,7 @@ export default function Dashboard() {
           -webkit-background-clip: text;
           -webkit-text-fill-color: transparent;
           filter: drop-shadow(0 0 8px rgba(185, 132, 255, .52)) drop-shadow(0 0 20px rgba(95, 205, 255, .22));
-          animation: dashTitleNebula 8s ease-in-out infinite alternate;
+          animation: none;
         }
 
         @keyframes dashTitleNebula {
@@ -981,28 +984,21 @@ export default function Dashboard() {
         }
 
         .dash-card {
-          background: linear-gradient(145deg, rgba(27, 16, 49, .85), rgba(10, 8, 25, .92));
-          border: 1px solid rgba(187, 142, 255, .25);
+          background: linear-gradient(145deg, rgba(28, 19, 51, .94), rgba(9, 8, 24, .97));
+          border: 1px solid rgba(197, 165, 255, .32);
           border-radius: 16px;
           padding: 16px;
-          box-shadow: 0 18px 44px rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.035), 0 0 30px rgba(137,82,255,.08);
+          box-shadow: 0 14px 36px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.045);
           backdrop-filter: blur(18px);
-          animation: dashFloat 9s ease-in-out infinite;
-        }
-
-        .dash-page .dash-card:nth-of-type(even) {
-          animation-delay: -4.5s;
-        }
-
-        @keyframes dashFloat {
-          0%, 100% { transform: translateY(0); }
-          50% { transform: translateY(-4px); }
         }
 
         .dash-goalsSection {
           margin-bottom: 14px;
-          padding: 0 0 12px;
-          border-bottom: 1px solid rgba(187, 142, 255, .18);
+          padding: 14px;
+          border: 1px solid rgba(190, 157, 255, .26);
+          border-radius: 18px;
+          background: linear-gradient(145deg, rgba(20, 14, 39, .78), rgba(10, 9, 25, .86));
+          box-shadow: 0 12px 30px rgba(0,0,0,.2), inset 0 1px rgba(255,255,255,.04);
         }
 
         .dash-goalsHeading {
@@ -1029,7 +1025,10 @@ export default function Dashboard() {
           grid-template-columns: minmax(0, 1fr) auto;
           align-items: center;
           gap: 6px 10px;
-          padding: 2px 8px;
+          padding: 11px;
+          border: 1px solid rgba(190, 157, 255, .2);
+          border-radius: 13px;
+          background: linear-gradient(145deg, rgba(34, 24, 58, .62), rgba(13, 12, 31, .76));
         }
 
         .dash-goalItem .dash-cardHeader {
@@ -1113,9 +1112,7 @@ export default function Dashboard() {
 
         .dash-rollingHeading span {
           color: var(--muted);
-          font-size: .68rem;
-          letter-spacing: .08em;
-          text-transform: uppercase;
+          font-size: .76rem;
         }
 
         .dash-rollingGrid {
@@ -1135,7 +1132,7 @@ export default function Dashboard() {
         }
 
         .dash-rollingLabel {
-          color: rgba(192, 230, 255, .72);
+          color: rgba(225, 219, 255, .9);
           font-size: .74rem;
           font-weight: 750;
           letter-spacing: .08em;
