@@ -19,6 +19,8 @@ type RecentSale = {
   id: number;
   sale_date?: string | null;
   created_at?: string | null;
+  account?: string | null;
+  payment_type?: string | null;
   item_name?: string | null;
   units?: number | null;
   profit?: number | null;
@@ -226,8 +228,6 @@ function ItemSearchDropdown({
   );
 }
 
-type InventoryChoice = "Devan" | "none";
-
 export default function Sales() {
   // ✅ Requested labels
   const ALL_YEARS = "All time - years";
@@ -255,16 +255,11 @@ export default function Sales() {
 
   const [items, setItems] = useState<Item[]>([]);
 
-  // ✅ NEW: choose which inventory the sale pulls from
-  // ✅ CHANGED: default is "none" so you can save lines without deducting
-  const [inventoryChoice, setInventoryChoice] = useState<InventoryChoice>("none");
-
-  // Internal: where items were loaded from (table + optional owner field)
-  const invSourceRef = useRef<{ mode: "table" | "table+owner"; table: string; ownerField?: string } | null>(null);
-
   // ✅ Add Sale date: auto-set to today's date (no "None" button)
   const [date, setDate] = useState<string>(todayISO());
   const [dreamsAmount, setDreamsAmount] = useState("0");
+  const [account, setAccount] = useState("");
+  const [paymentType, setPaymentType] = useState("");
 
   const [note, setNote] = useState("");
   const [lines, setLines] = useState<Line[]>([{ itemId: null, units: 1, saleAmount: 0, fees: 0 }]);
@@ -296,193 +291,26 @@ export default function Sales() {
     });
   }
 
-  // ✅ Helper: load items for the selected inventory WITHOUT changing your UI behavior.
-  async function loadItemsForChoice(choice: InventoryChoice) {
-    // ✅ FIX: "none" should STILL load items, it just shouldn't deduct inventory.
-    // We load the default inventory list (same as the fallback) and keep the source as "inventory".
-    if (choice === "none") {
-      const inv = await supabase.from("inventory").select("id,item,cost").order("item", { ascending: true });
-      if (inv.error) throw inv.error;
+  async function loadItems() {
+    const inventory = await supabase.from("inventory").select("id,item,cost").eq("is_active", true).order("item", { ascending: true });
+    if (inventory.error) throw inventory.error;
 
-      const loadedItems = ((inv.data as any[]) ?? [])
-        .map((r) => ({
-          id: Number(r.id),
-          name: String(r.item ?? "").trim(),
-          cost: r.cost ?? null,
-        }))
-        .filter((x) => Number.isFinite(x.id) && x.name && x.name.trim().length > 0)
-        .sort((a, b) => a.name.localeCompare(b.name));
-
-      invSourceRef.current = { mode: "table", table: "inventory" };
-      setItems(loadedItems);
-      return;
-    }
-
-    // clear selections so you can’t accidentally deduct from the wrong inventory IDs
-    setLines((prev) => prev.map((l) => ({ ...l, itemId: null })));
-
-    // Try (A) single "inventory" table with an owner/person column
-    const ownerFieldsToTry = ["owner", "person", "inventory_owner", "inventory_name", "account", "user"];
-
-    for (const ownerField of ownerFieldsToTry) {
-      try {
-        const inv = await supabase
-          .from("inventory")
-          .select("id,item,cost")
-          // @ts-ignore - dynamic column name
-          .eq(ownerField, choice)
-          .order("item", { ascending: true });
-
-        if (!inv.error) {
-          const loadedItems = ((inv.data as any[]) ?? [])
-            .map((r) => ({
-              id: Number(r.id),
-              name: String(r.item ?? "").trim(),
-              cost: r.cost ?? null,
-            }))
-            .filter((x) => Number.isFinite(x.id) && x.name && x.name.trim().length > 0)
-            .sort((a, b) => a.name.localeCompare(b.name));
-
-          // If it worked (even if empty), lock in the source so deductions match the same scheme.
-          invSourceRef.current = { mode: "table+owner", table: "inventory", ownerField };
-          setItems(loadedItems);
-          return;
-        }
-      } catch {
-        // try next owner field
-      }
-    }
-
-    // Try separate Devan inventory table names.
-    const tableNamesToTry = ["inventory_devan", "devan_inventory", "inventory_devan_items"];
-
-    for (const t of tableNamesToTry) {
-      try {
-        const inv = await supabase.from(t).select("id,item,cost").order("item", { ascending: true });
-        if (!inv.error) {
-          const loadedItems = ((inv.data as any[]) ?? [])
-            .map((r) => ({
-              id: Number(r.id),
-              name: String(r.item ?? "").trim(),
-              cost: r.cost ?? null,
-            }))
-            .filter((x) => Number.isFinite(x.id) && x.name && x.name.trim().length > 0)
-            .sort((a, b) => a.name.localeCompare(b.name));
-
-          invSourceRef.current = { mode: "table", table: t };
-          setItems(loadedItems);
-          return;
-        }
-      } catch {
-        // try next table
-      }
-    }
-
-    // Final fallback: plain inventory table (no filtering)
-    const inv = await supabase.from("inventory").select("id,item,cost").order("item", { ascending: true });
-    if (inv.error) throw inv.error;
-
-    const loadedItems = ((inv.data as any[]) ?? [])
-      .map((r) => ({
-        id: Number(r.id),
-        name: String(r.item ?? "").trim(),
-        cost: r.cost ?? null,
+    const loadedItems = ((inventory.data as any[]) ?? [])
+      .map((row) => ({
+        id: Number(row.id),
+        name: String(row.item ?? "").trim(),
+        cost: row.cost ?? null,
       }))
-      .filter((x) => Number.isFinite(x.id) && x.name && x.name.trim().length > 0)
-      .sort((a, b) => a.name.localeCompare(b.name));
+      .filter((item) => Number.isFinite(item.id) && item.name);
 
-    invSourceRef.current = { mode: "table", table: "inventory" };
     setItems(loadedItems);
   }
 
-  // ✅ Helper: decrement inventory quantities for the selected inventory choice
-  async function deductInventoryForSaleLines(choice: InventoryChoice, saleLines: Line[]) {
-    const src = invSourceRef.current;
-
-    // ✅ NEW: if "none", do nothing (save still works)
-    if (choice === "none") return;
-
-    // If we don't know the source, do nothing (but don’t break saving).
-    if (!src) return;
-
-    // Common qty field names people use
-    const qtyFields = ["qty", "quantity", "units", "stock", "on_hand"];
-
-    for (const l of saleLines) {
-      const itemId = Number(l.itemId);
-      const dec = Number(l.units ?? 0);
-      if (!itemId || !Number.isFinite(itemId) || dec <= 0) continue;
-
-      // Build a row selector: either table+owner, or plain table
-      const base = supabase.from(src.table);
-
-      // Find which qty field exists by attempting a select
-      let foundField: string | null = null;
-      let currentQty: number | null = null;
-
-      for (const f of qtyFields) {
-        try {
-          let q = base.select(`id,${f}`).eq("id", itemId);
-
-          if (src.mode === "table+owner" && src.ownerField) {
-            // @ts-ignore dynamic column name
-            q = q.eq(src.ownerField, choice);
-          }
-
-          const res = await q.single();
-          if (!res.error) {
-            foundField = f;
-            currentQty = Number((res.data as any)?.[f] ?? 0);
-            break;
-          }
-        } catch {
-          // try next field
-        }
-      }
-
-      // If we can’t find a qty field, we skip deduction silently (so sales still save).
-      if (!foundField) continue;
-
-      const nextQty = Math.max(0, Number(currentQty ?? 0) - dec);
-
-      try {
-        let upd = base.update({ [foundField]: nextQty }).eq("id", itemId);
-
-        if (src.mode === "table+owner" && src.ownerField) {
-          // @ts-ignore dynamic column name
-          upd = upd.eq(src.ownerField, choice);
-        }
-
-        const ures = await upd;
-        // If this fails, still don’t block the sale save (we just warn in console)
-        if (ures.error) console.warn("Inventory deduction failed:", ures.error.message);
-      } catch (e: any) {
-        console.warn("Inventory deduction exception:", e?.message ?? e);
-      }
-    }
-  }
-
-  // Load items for the selected inventory.
   useEffect(() => {
-    const load = async () => {
-      setErr("");
-      try {
-        await loadItemsForChoice(inventoryChoice);
-      } catch (e: any) {
-        setErr(e?.message ?? String(e));
-      }
-    };
-
-    void load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  // ✅ when switching inventory, re-load items + reset selected itemIds
-  useEffect(() => {
-    void loadItemsForChoice(inventoryChoice).catch((e: any) => {
-      setErr(e?.message ?? String(e));
+    void loadItems().catch((e: unknown) => {
+      setErr(e instanceof Error ? e.message : "Failed to load items.");
     });
-  }, [inventoryChoice]);
+  }, []);
 
   const formRevenue = useMemo(
     () => lines.reduce((sum, line) => sum + (Number.isFinite(Number(line.saleAmount)) ? Number(line.saleAmount) : 0), 0),
@@ -506,7 +334,7 @@ export default function Sales() {
       // 1) Load sale headers
       const salesRes = await supabase
         .from("sales")
-        .select("id,sale_date,created_at,notes,total_revenue")
+        .select("id,sale_date,created_at,notes,total_revenue,account,payment_type")
         .order("sale_date", { ascending: false })
         .limit(200);
 
@@ -575,6 +403,8 @@ export default function Sales() {
           id: sid,
           sale_date: s.sale_date ?? null,
           created_at: s.created_at ?? null,
+          account: s.account ?? null,
+          payment_type: s.payment_type ?? null,
           item_name,
           units: saleLines.length ? units : null,
           profit: saleLines.length ? profit : null,
@@ -671,7 +501,8 @@ export default function Sales() {
             sale_date: date ? date : null,
             notes: note || null,
             total_revenue: Math.round(formRevenue * 100) / 100,
-            // NOTE: not adding inventory fields here to avoid schema changes.
+            account: account || null,
+            payment_type: paymentType || null,
           },
         ])
         .select("id")
@@ -695,11 +526,6 @@ export default function Sales() {
         console.warn("sale_lines insert failed (table may not exist):", lineInsert.error.message);
       }
 
-      // Deduct from inventory unless "none" is selected.
-      if (inventoryChoice !== "none") {
-        await deductInventoryForSaleLines(inventoryChoice, lines);
-      }
-
       let dreamsError = "";
       try {
         setDreamsBalance(getDreamsBalance() + dreamsContribution);
@@ -710,6 +536,8 @@ export default function Sales() {
       // ✅ keep Add Sale date auto-set to today after saving
       setDate(todayISO());
       setDreamsAmount("0");
+      setAccount("");
+      setPaymentType("");
 
       setNote("");
       setLines([{ itemId: null, units: 1, saleAmount: 0, fees: 0 }]);
@@ -865,6 +693,18 @@ export default function Sales() {
           100%{ opacity: 0.55; transform: translate3d(0,0,0) scale(1); }
         }
         .salesCard > *{ position: relative; z-index: 1; }
+
+        .salesMetaGrid{
+          display:grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 12px;
+          margin-top: 12px;
+          padding: 12px;
+          border: 1px solid rgba(60,200,120,0.16);
+          border-radius: 14px;
+          background: linear-gradient(120deg, rgba(60,200,120,.045), rgba(255,255,255,.015));
+        }
+        .salesMetaGrid > div{ min-width:0; }
 
         .topRow{
           display:flex;
@@ -1075,6 +915,7 @@ export default function Sales() {
         }
 
         @media (max-width: 720px){
+          .salesMetaGrid{ grid-template-columns: 1fr; gap: 8px; }
           .lineHeader{
             display:grid;
             grid-template-columns: 1.55fr 0.65fr 0.9fr 0.9fr auto;
@@ -1165,6 +1006,26 @@ export default function Sales() {
           <input className="input" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
         </div>
 
+          <div className="salesMetaGrid" aria-label="Optional sale details">
+            <div>
+              <label className="label" htmlFor="sale-account">Account <span className="muted">(optional)</span></label>
+              <select id="sale-account" className="input" value={account} onChange={(event) => setAccount(event.target.value)}>
+                <option value="">Choose account</option>
+                <option value="Devan">Devan</option>
+                <option value="Kyle">Kyle</option>
+              </select>
+            </div>
+            <div>
+              <label className="label" htmlFor="sale-payment-type">Payment type <span className="muted">(optional)</span></label>
+              <select id="sale-payment-type" className="input" value={paymentType} onChange={(event) => setPaymentType(event.target.value)}>
+                <option value="">Choose payment type</option>
+                <option value="Venmo">Venmo</option>
+                <option value="Zelle">Zelle</option>
+                <option value="Cash">Cash</option>
+              </select>
+            </div>
+          </div>
+
         <div style={{ marginTop: 12 }}>
           <label className="label" htmlFor="sale-dreams-amount">DREAMS</label>
           <input
@@ -1178,19 +1039,6 @@ export default function Sales() {
             onChange={(e) => setDreamsAmount(e.target.value)}
             placeholder="0"
           />
-        </div>
-
-        {/* Inventory selector */}
-        <div style={{ marginTop: 12 }}>
-          <div className="label">Choose inventory</div>
-          <select
-            className="input"
-            value={inventoryChoice}
-            onChange={(e) => setInventoryChoice((e.target.value as InventoryChoice) || "none")}
-          >
-            <option value="none">none/don&apos;t deduct</option>
-            <option value="Devan">Devan</option>
-          </select>
         </div>
 
         <div style={{ marginTop: 12 }}>
@@ -1372,7 +1220,13 @@ export default function Sales() {
                 <div data-k="Profit" className="right">
                   {r.profit == null ? "—" : formatMoney(Number(r.profit))}
                 </div>
-                <div data-k="Note">{r.note ?? "—"}</div>
+                <div data-k="Note">
+                  {[
+                    r.account ? `Account: ${r.account}` : null,
+                    r.payment_type ? `Payment: ${r.payment_type}` : null,
+                    r.note,
+                  ].filter(Boolean).join(" · ") || "—"}
+                </div>
                 <div data-k="Actions" className="right">
                   <button className="btn" type="button" onClick={() => void deleteSale(r.id)}>
                     Delete

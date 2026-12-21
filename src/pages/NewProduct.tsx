@@ -366,6 +366,51 @@ export default function NewProduct() {
           35%{ opacity: 0.90; }
           100%{ transform: translateX(70%) skewX(-10deg); opacity: 0.58; }
         }
+
+        .npEarth::before{
+          background:
+            radial-gradient(1200px 680px at 18% 0%, rgba(80,190,255,0.2), transparent 62%),
+            radial-gradient(900px 580px at 88% 18%, rgba(117,115,255,0.15), transparent 64%),
+            radial-gradient(900px 620px at 48% 100%, rgba(25,92,145,0.2), transparent 62%),
+            linear-gradient(180deg, #07111b, #090a14 70%, #08090d) !important;
+        }
+        .npEarth::after{
+          background:
+            radial-gradient(circle, rgba(164,226,255,0.18) 0 1px, transparent 2px),
+            radial-gradient(circle, rgba(187,179,255,0.12) 0 1px, transparent 2px),
+            linear-gradient(180deg, rgba(255,255,255,0.05), transparent 55%, rgba(0,0,0,0.2)) !important;
+        }
+        .npTitle{
+          color: #d7f2ff;
+          text-shadow: 0 0 20px rgba(80,190,255,.22), 0 0 34px rgba(117,115,255,.16), 0 18px 60px rgba(0,0,0,.7) !important;
+        }
+        .npTitle .sweep{
+          background: linear-gradient(110deg, transparent 0%, transparent 36%, rgba(190,234,255,.34) 47%, rgba(255,255,255,.08) 57%, transparent 72%) !important;
+        }
+        .npEarth .card{
+          border-color: rgba(99,190,255,.22) !important;
+          background: linear-gradient(145deg, rgba(10,25,40,.76), rgba(11,12,25,.82)) !important;
+          box-shadow: 0 18px 55px rgba(0,0,0,.34), 0 0 34px rgba(80,190,255,.06) !important;
+        }
+        .npCardGlow::before{
+          background:
+            radial-gradient(620px 260px at 18% 0%, rgba(80,190,255,.16), transparent 60%),
+            radial-gradient(640px 280px at 86% 18%, rgba(117,115,255,.14), transparent 62%),
+            radial-gradient(520px 240px at 55% 120%, rgba(66,219,218,.08), transparent 62%),
+            linear-gradient(180deg, rgba(255,255,255,.05), transparent) !important;
+        }
+        .npEarth h2{ text-shadow: 0 0 16px rgba(80,190,255,.14) !important; }
+        .npEarth .input:focus{
+          border-color: rgba(80,190,255,.4) !important;
+          box-shadow: 0 0 0 4px rgba(80,190,255,.12) !important;
+        }
+        .npEarth .btn.primary{
+          background: linear-gradient(135deg, #46a9ed, #6867dc) !important;
+          box-shadow: 0 0 0 2px rgba(80,190,255,.06), 0 0 26px rgba(80,190,255,.16) !important;
+        }
+        .npEarth .btn.primary::after{
+          background: linear-gradient(110deg, transparent 0%, transparent 36%, rgba(213,243,255,.3) 47%, rgba(255,255,255,.08) 57%, transparent 72%) !important;
+        }
       `}</style>
 
       <div className="row">

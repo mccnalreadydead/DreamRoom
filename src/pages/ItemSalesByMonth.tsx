@@ -334,7 +334,7 @@ export default function ItemSalesByMonth() {
   }, [timeframe, year, month]);
 
   return (
-    <div style={{ padding: "20px 16px 32px", color: "rgba(255,255,255,0.95)", fontFamily: "'Segoe UI', Tahoma, Geneva, Verdana, sans-serif", background: "linear-gradient(135deg, rgba(8,8,10,0.98) 0%, rgba(20,12,6,0.98) 100%)" }}>
+    <div className="itemSalesTheme" style={{ padding: "20px 16px 32px", color: "rgba(255,255,255,0.95)", fontFamily: "'Segoe UI', Tahoma, Geneva, Verdana, sans-serif", background: "linear-gradient(135deg, rgba(8,8,10,0.98) 0%, rgba(20,12,6,0.98) 100%)" }}>
       <style>{`
         /* ===== MODERN RED & BLACK COLOR SCHEME ===== */
         
@@ -666,6 +666,39 @@ export default function ItemSalesByMonth() {
           .kpiBox { padding: 14px; }
           .itemCard { padding: 14px; }
         }
+
+        .itemSalesTheme {
+          --item-sales-accent: 255, 126, 167;
+          max-width: 1160px;
+          margin: 0 auto;
+          border-radius: 22px;
+          background:
+            radial-gradient(ellipse at 90% 0%, rgba(255, 111, 160, .13), transparent 44%),
+            linear-gradient(145deg, rgba(35, 12, 30, .78), rgba(11, 12, 25, .6)) !important;
+        }
+        .itemSalesTheme .itemSalesTitle {
+          background: linear-gradient(115deg, #ffe2ed, #ff78a6 42%, #ffbf78 82%);
+          -webkit-text-fill-color: transparent;
+          filter: drop-shadow(0 10px 24px rgba(var(--item-sales-accent), .22));
+        }
+        .itemSalesTheme .itemSalesCard,
+        .itemSalesTheme .kpiBox,
+        .itemSalesTheme .itemCard {
+          border-color: rgba(var(--item-sales-accent), .23);
+          box-shadow: 0 16px 42px rgba(0,0,0,.36), 0 0 30px rgba(var(--item-sales-accent), .07);
+        }
+        .itemSalesTheme .itemSalesCard,
+        .itemSalesTheme .kpiBox { background: linear-gradient(145deg, rgba(28, 17, 47, .86), rgba(12, 14, 30, .9)); }
+        .itemSalesTheme .quickBtn,
+        .itemSalesTheme .field input,
+        .itemSalesTheme .field select { border-color: rgba(var(--item-sales-accent), .25); }
+        .itemSalesTheme .quickBtn:hover,
+        .itemSalesTheme .quickBtn.active { border-color: rgba(var(--item-sales-accent), .65); background: rgba(var(--item-sales-accent), .15); box-shadow: 0 8px 24px rgba(var(--item-sales-accent), .15); }
+        .itemSalesTheme .kpiLabel,
+        .itemSalesTheme .itemStat label { color: rgba(224, 193, 244, .76); }
+        .itemSalesTheme .kpiValue,
+        .itemSalesTheme .itemStat value { color: #efd6ff; }
+        .itemSalesTheme .percentFill { background: linear-gradient(90deg, #ff6d9d, #ffbd74); box-shadow: 0 0 14px rgba(var(--item-sales-accent), .38); }
       `}</style>
 
       <div style={{ marginBottom: 16 }}>

@@ -6,6 +6,7 @@ type RangeKey = "current" | "3" | "6" | "12" | "all";
 
 type ProfitRow = {
   dateISO: string;
+  soldAt: string;
   profit: number;
   revenue: number;
 };
@@ -110,9 +111,11 @@ export default function Dashboard() {
         const revenue = Number(sale.total_revenue ?? 0);
 
         const dateISO = String(sale.sale_date ?? "").slice(0, 10) || String(sale.created_at ?? "").slice(0, 10) || "1970-01-01";
+        const soldAt = String(sale.created_at ?? sale.sale_date ?? "");
 
         return {
           dateISO,
+          soldAt,
           profit,
           revenue,
         };
@@ -137,6 +140,11 @@ export default function Dashboard() {
     const timer = window.setTimeout(() => setNow(new Date()), Math.max(0, nextMonth.getTime() - Date.now() + 1000));
     return () => window.clearTimeout(timer);
   }, [now]);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(new Date()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   const getDate = (s: ProfitRow) => {
     const raw = s?.dateISO ?? null;
@@ -286,6 +294,28 @@ export default function Dashboard() {
   const monthlyProfitProgress = Math.min(100, (currentMonthProfit / MONTHLY_PROFIT_GOAL) * 100);
   const monthlyProfitRemaining = Math.max(0, MONTHLY_PROFIT_GOAL - currentMonthProfit);
   const monthLabel = now.toLocaleDateString(undefined, { month: "long", year: "numeric" });
+  const rollingSales = useMemo(() => {
+    const periods = [
+      { key: "24h", label: "Last 24 hours", duration: 24 * 60 * 60 * 1000 },
+      { key: "7d", label: "Last 7 days", duration: 7 * 24 * 60 * 60 * 1000 },
+      { key: "30d", label: "Last 30 days", duration: 30 * 24 * 60 * 60 * 1000 },
+    ];
+    const currentTime = now.getTime();
+
+    return periods.map((period) => {
+      const start = currentTime - period.duration;
+      const matchingSales = sales.filter((sale) => {
+        const timestamp = new Date(sale.soldAt).getTime();
+        return Number.isFinite(timestamp) && timestamp >= start && timestamp <= currentTime;
+      });
+      return {
+        key: period.key,
+        label: period.label,
+        count: matchingSales.length,
+        revenue: matchingSales.reduce((total, sale) => total + (Number.isFinite(sale.revenue) ? sale.revenue : 0), 0),
+      };
+    });
+  }, [sales, now]);
 
   const NebulaMark = () => (
     <div className="dash-nebulaMark" aria-hidden="true">
@@ -328,7 +358,6 @@ export default function Dashboard() {
         <div className="dash-goalsHeading">
           <div>
             <h2 id="goals-title">Goals</h2>
-            <span>Weekly and monthly targets</span>
           </div>
         </div>
 
@@ -407,6 +436,24 @@ export default function Dashboard() {
               <span>{weeklyProfitProgress.toFixed(0)}%</span>
             </div>
           </article>
+        </div>
+      </section>
+
+      <section className="dash-rollingSales" aria-labelledby="rolling-sales-title">
+        <div className="dash-rollingHeading">
+          <div>
+            <h2 id="rolling-sales-title">Recent Sales</h2>
+            <span>Rolling totals by revenue</span>
+          </div>
+        </div>
+        <div className="dash-rollingGrid">
+          {rollingSales.map((period) => (
+            <article className="dash-rollingCard" key={period.key}>
+              <span className="dash-rollingLabel">{period.label}</span>
+              <strong>{money(period.revenue)}</strong>
+              <span className="dash-rollingCount">{period.count} {period.count === 1 ? "sale" : "sales"}</span>
+            </article>
+          ))}
         </div>
       </section>
 
@@ -493,17 +540,6 @@ export default function Dashboard() {
           })}
         </div>
       </section>
-
-      <div className="dash-summaryGrid">
-        <div className="dash-statCard">
-          <span>Current month</span>
-          <strong>{money(currentMonthProfit)}</strong>
-        </div>
-        <div className="dash-statCard">
-          <span>{monthWindow.title}</span>
-          <strong>{money(selectedWindowTotal)}</strong>
-        </div>
-      </div>
 
       <div className="dash-kpiGrid">
         <div className="dash-kpi">
@@ -818,12 +854,20 @@ export default function Dashboard() {
 
         .dash-brandWrap h1 {
           margin: 0;
-          font-size: clamp(1.7rem, 5vw, 2.7rem);
+          font-size: clamp(2rem, 7vw, 3rem);
           line-height: 1.1;
           font-weight: 900;
-          background: linear-gradient(135deg, #f1c8ff, #9e6dff 55%, #ff8bdc);
+          background: linear-gradient(110deg, #f6ddff, #a875ff 28%, #7cecff 52%, #ff8ad9 76%, #f6ddff);
+          background-size: 220% 100%;
           -webkit-background-clip: text;
           -webkit-text-fill-color: transparent;
+          filter: drop-shadow(0 0 8px rgba(185, 132, 255, .52)) drop-shadow(0 0 20px rgba(95, 205, 255, .22));
+          animation: dashTitleNebula 8s ease-in-out infinite alternate;
+        }
+
+        @keyframes dashTitleNebula {
+          from { background-position: 0% 50%; }
+          to { background-position: 100% 50%; }
         }
 
         .dash-tools {
@@ -859,41 +903,6 @@ export default function Dashboard() {
         .dashboardLayout .btn.primary {
           background: linear-gradient(135deg, var(--red-1), var(--red-2));
           border-color: transparent;
-        }
-
-        .dash-summaryGrid {
-          display: grid;
-          grid-template-columns: repeat(2, minmax(0, 1fr));
-          gap: 12px;
-          margin-bottom: 16px;
-        }
-
-        .dash-statCard {
-          background: linear-gradient(145deg, rgba(34, 20, 59, .82), rgba(12, 9, 29, .9));
-          border: 1px solid rgba(187, 142, 255, .23);
-          border-radius: 14px;
-          padding: 14px 16px;
-          box-shadow: 0 10px 20px rgba(0,0,0,0.18);
-        }
-
-        .dash-statCard span {
-          display: block;
-          font-size: 11px;
-          letter-spacing: 0.12em;
-          text-transform: uppercase;
-          color: var(--amber);
-          margin-bottom: 8px;
-          font-weight: 800;
-        }
-
-        .dash-statCard strong {
-          display: block;
-          font-size: clamp(1rem, 4vw, 1.8rem);
-          font-weight: 900;
-          overflow-wrap: anywhere;
-          background: linear-gradient(135deg, var(--red-1), var(--red-3));
-          -webkit-background-clip: text;
-          -webkit-text-fill-color: transparent;
         }
 
         .dash-kpiGrid {
@@ -981,67 +990,53 @@ export default function Dashboard() {
         }
 
         .dash-goalsSection {
-          margin-bottom: 16px;
-          padding: 12px;
-          border: 1px solid rgba(187, 142, 255, 0.22);
-          border-radius: 18px;
-          background: linear-gradient(130deg, rgba(25, 12, 48, .54), rgba(13, 12, 35, .45), rgba(20, 9, 39, .55));
-          box-shadow: inset 0 0 36px rgba(148, 83, 255, .06), 0 14px 40px rgba(0,0,0,.18);
-          backdrop-filter: blur(16px);
+          margin-bottom: 14px;
+          padding: 0 0 12px;
+          border-bottom: 1px solid rgba(187, 142, 255, .18);
         }
 
         .dash-goalsHeading {
           display: flex;
           align-items: flex-end;
           justify-content: space-between;
-          margin-bottom: 8px;
+          margin-bottom: 10px;
         }
 
         .dash-goalsHeading h2 {
-          margin: 0 0 3px;
-          font-size: 1.1rem;
-        }
-
-        .dash-goalsHeading span {
-          color: var(--muted);
-          font-size: 0.7rem;
-          letter-spacing: 0.08em;
-          text-transform: uppercase;
+          margin: 0;
+          font-size: 1rem;
         }
 
         .dash-goalsGrid {
           display: grid;
           grid-template-columns: repeat(3, minmax(0, 1fr));
-          gap: 8px;
+          gap: 12px;
         }
 
         .dash-goalItem {
           display: grid;
           min-width: 0;
           grid-template-columns: minmax(0, 1fr) auto;
-          align-items: start;
-          gap: 7px 10px;
-          padding: 10px 12px;
-          border: 1px solid rgba(187, 142, 255, .18);
-          border-radius: 12px;
-          background: linear-gradient(140deg, rgba(30, 17, 53, .62), rgba(9, 8, 24, .68));
+          align-items: center;
+          gap: 6px 10px;
+          padding: 2px 8px;
         }
 
         .dash-goalItem .dash-cardHeader {
           grid-column: 1;
           min-width: 0;
           margin: 0;
-          gap: 3px;
+          gap: 2px;
         }
 
         .dash-goalItem .dash-cardHeader h2 {
-          font-size: .88rem;
+          font-size: .82rem;
           line-height: 1.2;
         }
 
         .dash-goalItem .dash-cardHeader span {
           color: var(--muted);
-          font-size: .62rem;
+          font-size: .66rem;
           letter-spacing: .03em;
           line-height: 1.2;
           text-transform: none;
@@ -1057,11 +1052,11 @@ export default function Dashboard() {
         }
 
         .dash-goalItem .dash-weekGoalTotals strong {
-          font-size: clamp(1rem, 1.7vw, 1.3rem);
+          font-size: clamp(.95rem, 1.5vw, 1.15rem);
         }
 
         .dash-goalItem .dash-weekGoalTotals span {
-          font-size: .72rem;
+          font-size: .68rem;
         }
 
         .dash-goalItem .dash-weekGoalTrack,
@@ -1070,13 +1065,13 @@ export default function Dashboard() {
         }
 
         .dash-goalItem .dash-weekGoalTrack {
-          height: 7px;
+          height: 5px;
         }
 
         .dash-goalItem .dash-weekGoalFooter {
           gap: 8px;
-          margin-top: -1px;
-          font-size: .72rem;
+          margin-top: 0;
+          font-size: .68rem;
           line-height: 1.2;
         }
 
@@ -1087,6 +1082,66 @@ export default function Dashboard() {
 
         .dash-goalItem .dash-weekGoalFooter span:last-child {
           flex: 0 0 auto;
+        }
+
+        .dash-rollingSales {
+          margin: 0 0 16px;
+          padding: 14px;
+          border: 1px solid rgba(124, 224, 255, .18);
+          border-radius: 18px;
+          background: linear-gradient(125deg, rgba(10, 23, 38, .52), rgba(15, 11, 33, .38));
+        }
+
+        .dash-rollingHeading {
+          margin-bottom: 10px;
+        }
+
+        .dash-rollingHeading h2 {
+          margin: 0;
+          font-size: 1rem;
+        }
+
+        .dash-rollingHeading span {
+          color: var(--muted);
+          font-size: .68rem;
+          letter-spacing: .08em;
+          text-transform: uppercase;
+        }
+
+        .dash-rollingGrid {
+          display: grid;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 10px;
+        }
+
+        .dash-rollingCard {
+          display: grid;
+          min-width: 0;
+          gap: 4px;
+          padding: 12px 14px;
+          border: 1px solid rgba(124, 224, 255, .14);
+          border-radius: 13px;
+          background: linear-gradient(145deg, rgba(17, 26, 47, .7), rgba(8, 11, 25, .72));
+        }
+
+        .dash-rollingLabel {
+          color: rgba(192, 230, 255, .72);
+          font-size: .74rem;
+          font-weight: 750;
+          letter-spacing: .08em;
+          text-transform: uppercase;
+        }
+
+        .dash-rollingCard strong {
+          color: #b7eeff;
+          font-size: clamp(1.05rem, 3vw, 1.5rem);
+          font-variant-numeric: tabular-nums;
+          overflow-wrap: anywhere;
+        }
+
+        .dash-rollingCount {
+          color: var(--muted);
+          font-size: .8rem;
         }
 
         .dash-records {
@@ -1169,8 +1224,9 @@ export default function Dashboard() {
 
         .dash-yearlyTracker {
           margin-bottom: 16px;
-          border-color: rgba(128, 189, 255, .25);
-          background: linear-gradient(125deg, rgba(20, 17, 53, .9), rgba(31, 14, 53, .83), rgba(10, 25, 47, .83));
+          border-color: rgba(128, 189, 255, .18);
+          background: linear-gradient(125deg, rgba(20, 17, 53, .58), rgba(31, 14, 53, .48), rgba(10, 25, 47, .5));
+          animation: none;
         }
 
         .dash-yearlyHeader {
@@ -1178,7 +1234,7 @@ export default function Dashboard() {
           align-items: center;
           justify-content: space-between;
           gap: 16px;
-          margin-bottom: 16px;
+          margin-bottom: 10px;
         }
 
         .dash-yearlyEyebrow,
@@ -1219,11 +1275,8 @@ export default function Dashboard() {
         }
 
         .dash-yearlyProgress {
-          margin-bottom: 16px;
-          padding: 12px 14px;
-          border: 1px solid rgba(185, 157, 255, .15);
-          border-radius: 14px;
-          background: rgba(7, 8, 24, .38);
+          margin-bottom: 10px;
+          padding: 0;
         }
 
         .dash-yearlyStats {
@@ -1283,34 +1336,21 @@ export default function Dashboard() {
         .dash-yearMonths {
           display: grid;
           grid-template-columns: repeat(4, minmax(0, 1fr));
-          gap: 9px;
+          gap: 4px 10px;
         }
 
         .dash-yearMonth {
           min-width: 0;
-          padding: 10px;
-          border: 1px solid rgba(185, 157, 255, .14);
-          border-radius: 12px;
-          background: rgba(8, 8, 27, .47);
+          padding: 7px 5px;
+          border-bottom: 1px solid rgba(185, 157, 255, .1);
+          background: transparent;
         }
 
         .dash-yearMonth.isCurrent {
-          border-color: rgba(var(--year-month-color), .72);
-          animation: dashNewMonthGlow 4s ease-in-out infinite;
+          border-color: rgba(245, 220, 150, .48);
+          background: rgba(245, 220, 150, .035);
+          --year-month-color: 245, 220, 150;
         }
-
-        .dash-yearMonth:nth-child(1) { --year-month-color: 180, 128, 255; }
-        .dash-yearMonth:nth-child(2) { --year-month-color: 83, 205, 255; }
-        .dash-yearMonth:nth-child(3) { --year-month-color: 255, 104, 197; }
-        .dash-yearMonth:nth-child(4) { --year-month-color: 182, 104, 255; }
-        .dash-yearMonth:nth-child(5) { --year-month-color: 73, 232, 212; }
-        .dash-yearMonth:nth-child(6) { --year-month-color: 98, 148, 255; }
-        .dash-yearMonth:nth-child(7) { --year-month-color: 255, 88, 157; }
-        .dash-yearMonth:nth-child(8) { --year-month-color: 255, 181, 82; }
-        .dash-yearMonth:nth-child(9) { --year-month-color: 100, 225, 255; }
-        .dash-yearMonth:nth-child(10) { --year-month-color: 146, 105, 255; }
-        .dash-yearMonth:nth-child(11) { --year-month-color: 143, 245, 152; }
-        .dash-yearMonth:nth-child(12) { --year-month-color: 255, 132, 205; }
 
         .dash-yearMonth.isCurrent > strong,
         .dash-yearMonth.isCurrent .dash-yearMonthStatus {
@@ -1320,17 +1360,6 @@ export default function Dashboard() {
         .dash-yearMonth.isCurrent .dash-yearMonthBar {
           background: linear-gradient(90deg, rgba(var(--year-month-color), .72), rgb(var(--year-month-color)), #fff);
           box-shadow: 0 0 12px rgba(var(--year-month-color), .52);
-        }
-
-        @keyframes dashNewMonthGlow {
-          0%, 100% {
-            transform: translateY(0);
-            box-shadow: 0 0 12px rgba(var(--year-month-color), .18), inset 0 0 12px rgba(var(--year-month-color), .05);
-          }
-          50% {
-            transform: translateY(-4px);
-            box-shadow: 0 0 28px rgba(var(--year-month-color), .45), inset 0 0 16px rgba(var(--year-month-color), .1);
-          }
         }
 
         .dash-yearMonth.isUpcoming {
@@ -1383,7 +1412,7 @@ export default function Dashboard() {
         }
 
         .dash-yearMonthTrack {
-          height: 5px;
+          height: 4px;
         }
 
         .dash-weekGoalTotals {
@@ -1574,10 +1603,6 @@ export default function Dashboard() {
             grid-template-columns: repeat(2, minmax(0, 1fr));
           }
 
-          .dash-summaryGrid {
-            grid-template-columns: 1fr 1fr;
-          }
-
           .dash-chart {
             min-height: 220px;
             gap: 8px;
@@ -1598,6 +1623,10 @@ export default function Dashboard() {
           .dash-top {
             align-items: flex-start;
             flex-direction: column;
+          }
+
+          .dash-rollingGrid {
+            grid-template-columns: 1fr;
           }
 
           .dash-goalsGrid {
@@ -1656,13 +1685,11 @@ export default function Dashboard() {
             min-width: 0;
           }
 
-          .dash-summaryGrid,
           .dash-kpiGrid {
             grid-template-columns: repeat(2, minmax(0, 1fr));
             gap: 8px;
           }
 
-          .dash-statCard,
           .dash-kpi {
             padding: 11px;
           }

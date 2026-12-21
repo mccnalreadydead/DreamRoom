@@ -6,7 +6,6 @@ import { getDreamsBalance } from "../lib/store";
 
 const links: { to: string; label: string; end?: boolean }[] = [
   { to: "/", label: "Dashboard", end: true },
-  { to: "/inventory", label: "Inventory" },
   { to: "/items", label: "Items" },
   { to: "/sales", label: "Input Sale" },
   { to: "/dreams", label: "DREAMS" },
@@ -45,10 +44,12 @@ export default function Layout() {
 
         .brandRow{
           display:flex;
-          align-items:flex-end;
+          align-items:center;
+          justify-content:space-between;
           gap: 10px;
           margin-bottom: 10px;
           color: rgba(255,255,255,0.92);
+          flex-wrap:wrap;
         }
         .brandTitle{
           font-weight: 950;
@@ -62,6 +63,17 @@ export default function Layout() {
           font-weight: 850;
           color: rgba(255,255,255,0.60);
           margin-top: 2px;
+        }
+        .dreamsIndicator{
+          padding: 6px 10px;
+          border: 1px solid rgba(245, 220, 150, .42);
+          border-radius: 9px;
+          background: rgba(32, 27, 13, .32);
+          color: rgba(255, 239, 184, .96);
+          font-size: 12px;
+          font-weight: 800;
+          letter-spacing: .04em;
+          white-space: nowrap;
         }
 
         /* Nebula/pills tab bar */
@@ -127,7 +139,9 @@ export default function Layout() {
           <div>
             <div className="brandTitle">☁️ Dream Room ☁️</div>
             <div className="brandSub">Dreamers only ✨</div>
-            <div className="brandSub" aria-live="polite">DREAMS · {formatMoney(dreamsTotal)}</div>
+          </div>
+          <div className="dreamsIndicator" aria-live="polite">
+            DREAMS · {formatMoney(dreamsTotal)}
           </div>
         </div>
 

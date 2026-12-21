@@ -212,7 +212,7 @@ export default function SalesMetrics() {
   }, [filteredSalesWithLines, invNameById]);
 
   return (
-    <div style={{ padding: "20px 16px 32px", color: "rgba(255,255,255,0.95)", fontFamily: "'Segoe UI', sans-serif" }}>
+    <div className="salesMetricsPage" style={{ padding: "20px 16px 32px", color: "rgba(255,255,255,0.95)", fontFamily: "'Segoe UI', sans-serif" }}>
       <style>{`
         .salesMetricsCard {
           background: linear-gradient(135deg, rgba(20, 14, 16, 0.85) 0%, rgba(25, 16, 20, 0.85) 100%);
@@ -491,6 +491,38 @@ export default function SalesMetrics() {
             width: 100%;
           }
         }
+
+        .salesMetricsPage {
+          --metrics-accent: 104, 221, 218;
+          max-width: 1160px;
+          margin: 0 auto;
+          border-radius: 22px;
+          background:
+            radial-gradient(ellipse at 92% 0%, rgba(52, 200, 210, .12), transparent 44%),
+            linear-gradient(155deg, rgba(6, 18, 27, .7), rgba(11, 12, 23, .42));
+        }
+        .salesMetricsPage .smTitle {
+          background: linear-gradient(115deg, #d6fffa, #59d7d1 42%, #8fbfff 78%, #d6fffa);
+          -webkit-text-fill-color: transparent;
+          filter: drop-shadow(0 8px 22px rgba(62, 208, 212, .16));
+        }
+        .salesMetricsPage .smSubtitle { color: rgba(159, 223, 224, .76); }
+        .salesMetricsPage .salesMetricsCard,
+        .salesMetricsPage .kpiCard,
+        .salesMetricsPage .saleItem {
+          border-color: rgba(var(--metrics-accent), .22);
+          box-shadow: 0 12px 32px rgba(0,0,0,.32), 0 0 28px rgba(var(--metrics-accent), .06);
+        }
+        .salesMetricsPage .kpiCard { background: linear-gradient(135deg, rgba(15, 33, 42, .78), rgba(17, 18, 32, .78)); }
+        .salesMetricsPage .kpiCard:hover { border-color: rgba(var(--metrics-accent), .52); box-shadow: 0 12px 30px rgba(var(--metrics-accent), .12); }
+        .salesMetricsPage .kpiLabel,
+        .salesMetricsPage .saleItemName { color: rgba(157, 231, 228, .78); }
+        .salesMetricsPage .kpiValue { color: #c3fff4; text-shadow: 0 2px 12px rgba(var(--metrics-accent), .18); }
+        .salesMetricsPage .quickBtn,
+        .salesMetricsPage .filterInput { border-color: rgba(var(--metrics-accent), .24); }
+        .salesMetricsPage .quickBtn:hover,
+        .salesMetricsPage .quickBtn.active { border-color: rgba(var(--metrics-accent), .62); background: rgba(var(--metrics-accent), .13); box-shadow: 0 6px 20px rgba(var(--metrics-accent), .12); }
+        .salesMetricsPage .saleItem { background: linear-gradient(135deg, rgba(13, 30, 38, .82), rgba(14, 17, 30, .84)); }
       `}</style>
 
       <div style={{ marginBottom: 20 }}>

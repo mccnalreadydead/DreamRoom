@@ -5,7 +5,6 @@ import { Routes, Route, Navigate } from "react-router-dom";
 import Layout from "./components/Layout";
 
 const Dashboard = lazy(() => import("./pages/Dashboard"));
-const Inventory = lazy(() => import("./pages/Inventory"));
 const Sales = lazy(() => import("./pages/Sales"));
 const Items = lazy(() => import("./pages/Items"));
 const Dreams = lazy(() => import("./pages/Dreams"));
@@ -20,7 +19,6 @@ export default function App() {
       <Routes>
         <Route path="/" element={<Layout />}>
           <Route index element={<Dashboard />} />
-          <Route path="inventory" element={<Inventory />} />
           <Route path="sales" element={<Sales />} />
           <Route path="items" element={<Items />} />
           <Route path="dreams" element={<Dreams />} />
