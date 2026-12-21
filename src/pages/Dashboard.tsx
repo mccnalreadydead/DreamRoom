@@ -313,6 +313,7 @@ export default function Dashboard() {
         label: period.label,
         count: matchingSales.length,
         revenue: matchingSales.reduce((total, sale) => total + (Number.isFinite(sale.revenue) ? sale.revenue : 0), 0),
+        profit: matchingSales.reduce((total, sale) => total + (Number.isFinite(sale.profit) ? sale.profit : 0), 0),
       };
     });
   }, [sales, now]);
@@ -443,14 +444,23 @@ export default function Dashboard() {
         <div className="dash-rollingHeading">
           <div>
             <h2 id="rolling-sales-title">Recent Sales</h2>
-            <span>Rolling totals by revenue</span>
+            <span>Revenue and profit · rolling totals</span>
           </div>
         </div>
         <div className="dash-rollingGrid">
           {rollingSales.map((period) => (
             <article className="dash-rollingCard" key={period.key}>
               <span className="dash-rollingLabel">{period.label}</span>
-              <strong>{money(period.revenue)}</strong>
+              <div className="dash-rollingMetrics">
+                <div className="dash-rollingMetric">
+                  <span className="dash-rollingMetricLabel">Revenue</span>
+                  <strong className="dash-rollingRevenue">{money(period.revenue)}</strong>
+                </div>
+                <div className="dash-rollingMetric">
+                  <span className="dash-rollingMetricLabel">Profit</span>
+                  <strong className="dash-rollingProfit">{money(period.profit)}</strong>
+                </div>
+              </div>
               <span className="dash-rollingCount">{period.count} {period.count === 1 ? "sale" : "sales"}</span>
             </article>
           ))}
@@ -1117,7 +1127,7 @@ export default function Dashboard() {
         .dash-rollingCard {
           display: grid;
           min-width: 0;
-          gap: 4px;
+          gap: 9px;
           padding: 12px 14px;
           border: 1px solid rgba(124, 224, 255, .14);
           border-radius: 13px;
@@ -1132,11 +1142,39 @@ export default function Dashboard() {
           text-transform: uppercase;
         }
 
-        .dash-rollingCard strong {
-          color: #b7eeff;
-          font-size: clamp(1.05rem, 3vw, 1.5rem);
+        .dash-rollingMetrics {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 8px;
+        }
+
+        .dash-rollingMetric {
+          display: grid;
+          min-width: 0;
+          gap: 3px;
+        }
+
+        .dash-rollingMetricLabel {
+          color: rgba(192, 230, 255, .56);
+          font-size: .62rem;
+          font-weight: 800;
+          letter-spacing: .1em;
+          text-transform: uppercase;
+        }
+
+        .dash-rollingMetric strong {
+          min-width: 0;
+          font-size: clamp(.95rem, 2.1vw, 1.25rem);
           font-variant-numeric: tabular-nums;
           overflow-wrap: anywhere;
+        }
+
+        .dash-rollingRevenue {
+          color: #b7eeff;
+        }
+
+        .dash-rollingProfit {
+          color: #d7c0ff;
         }
 
         .dash-rollingCount {
