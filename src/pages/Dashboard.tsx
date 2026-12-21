@@ -355,6 +355,39 @@ export default function Dashboard() {
         </div>
       </div>
 
+      <section className="dash-rollingSales" aria-labelledby="rolling-sales-title">
+        <div className="dash-rollingHeading">
+          <div>
+            <h2 id="rolling-sales-title">Recent Sales</h2>
+            <span>Revenue and profit · rolling totals</span>
+          </div>
+        </div>
+        <div
+          className="dash-rollingGrid"
+          role="region"
+          aria-label="Sales totals by time period"
+          tabIndex={0}
+        >
+          {rollingSales.map((period) => (
+            <article className="dash-rollingCard" key={period.key}>
+              <span className="dash-rollingLabel">{period.label}</span>
+              <div className="dash-rollingMetrics">
+                <div className="dash-rollingMetric">
+                  <span className="dash-rollingMetricLabel">Revenue</span>
+                  <strong className="dash-rollingRevenue">{money(period.revenue)}</strong>
+                </div>
+                <div className="dash-rollingMetric">
+                  <span className="dash-rollingMetricLabel">Profit</span>
+                  <strong className="dash-rollingProfit">{money(period.profit)}</strong>
+                </div>
+              </div>
+              <span className="dash-rollingCount">{period.count} {period.count === 1 ? "sale" : "sales"}</span>
+            </article>
+          ))}
+        </div>
+        <span className="dash-rollingSwipeHint">Swipe to view each period</span>
+      </section>
+
       <section className="dash-goalsSection" aria-labelledby="goals-title">
         <div className="dash-goalsHeading">
           <div>
@@ -437,33 +470,6 @@ export default function Dashboard() {
               <span>{weeklyProfitProgress.toFixed(0)}%</span>
             </div>
           </article>
-        </div>
-      </section>
-
-      <section className="dash-rollingSales" aria-labelledby="rolling-sales-title">
-        <div className="dash-rollingHeading">
-          <div>
-            <h2 id="rolling-sales-title">Recent Sales</h2>
-            <span>Revenue and profit · rolling totals</span>
-          </div>
-        </div>
-        <div className="dash-rollingGrid">
-          {rollingSales.map((period) => (
-            <article className="dash-rollingCard" key={period.key}>
-              <span className="dash-rollingLabel">{period.label}</span>
-              <div className="dash-rollingMetrics">
-                <div className="dash-rollingMetric">
-                  <span className="dash-rollingMetricLabel">Revenue</span>
-                  <strong className="dash-rollingRevenue">{money(period.revenue)}</strong>
-                </div>
-                <div className="dash-rollingMetric">
-                  <span className="dash-rollingMetricLabel">Profit</span>
-                  <strong className="dash-rollingProfit">{money(period.profit)}</strong>
-                </div>
-              </div>
-              <span className="dash-rollingCount">{period.count} {period.count === 1 ? "sale" : "sales"}</span>
-            </article>
-          ))}
         </div>
       </section>
 
@@ -1119,6 +1125,13 @@ export default function Dashboard() {
           display: grid;
           grid-template-columns: repeat(3, minmax(0, 1fr));
           gap: 10px;
+          min-width: 0;
+        }
+
+        .dash-rollingGrid:focus-visible {
+          outline: 2px solid rgba(175, 151, 255, .8);
+          outline-offset: 3px;
+          border-radius: 12px;
         }
 
         .dash-rollingCard {
@@ -1129,6 +1142,10 @@ export default function Dashboard() {
           border: 1px solid rgba(124, 224, 255, .14);
           border-radius: 13px;
           background: linear-gradient(145deg, rgba(17, 26, 47, .7), rgba(8, 11, 25, .72));
+        }
+
+        .dash-rollingSwipeHint {
+          display: none;
         }
 
         .dash-rollingLabel {
@@ -1661,7 +1678,27 @@ export default function Dashboard() {
           }
 
           .dash-rollingGrid {
-            grid-template-columns: 1fr;
+            display: flex;
+            overflow-x: auto;
+            padding-bottom: 6px;
+            scroll-snap-type: x mandatory;
+            scroll-behavior: smooth;
+            overscroll-behavior-x: contain;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(165, 143, 232, .5) transparent;
+          }
+
+          .dash-rollingCard {
+            flex: 0 0 84%;
+            max-width: 300px;
+            scroll-snap-align: start;
+          }
+
+          .dash-rollingSwipeHint {
+            display: block;
+            margin-top: 2px;
+            color: var(--muted);
+            font-size: .72rem;
           }
 
           .dash-goalsGrid {
