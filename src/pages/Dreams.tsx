@@ -30,14 +30,14 @@ export default function Dreams() {
       setBalanceInput(String(saved));
       setError("");
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : "Failed to save cash balance.");
+      setError(e instanceof Error ? e.message : "Failed to save DREAMS.");
     }
   }
 
   function setCustomBalance() {
     const next = balanceInput.trim() === "" ? NaN : Number(balanceInput);
     if (!Number.isFinite(next)) {
-      setError("Enter a valid cash balance.");
+      setError("Enter a valid DREAMS total.");
       return;
     }
     saveBalance(next);
@@ -95,18 +95,18 @@ export default function Dreams() {
         }
       `}</style>
       <header className="dreamsHero">
-        <div className="dreamsEyebrow">Physical cash tracker</div>
+        <div className="dreamsEyebrow">The shared savings vault</div>
         <h1>DREAMS</h1>
-        <p>Track the money you keep on hand in your box.</p>
+        <p>Keep the big plans in view, one contribution at a time.</p>
       </header>
       {error ? <div className="card" role="alert" style={{ padding: 12, marginBottom: 12 }}>{error}</div> : null}
 
       <section className="card dreamsVault">
-        <div className="dreamsBalanceLabel">Cash in box</div>
+        <div className="dreamsBalanceLabel">Current total</div>
         <div className="dreamsBalance" aria-live="polite">{formatMoney(balance)}</div>
 
         <div className="dreamsForm" style={{ display: "grid", gap: 10 }}>
-          <label className="label" htmlFor="dreams-balance">Set box balance</label>
+          <label className="label" htmlFor="dreams-balance">Set total</label>
           <div className="dreamsActionRow" style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
             <input
               id="dreams-balance"
@@ -120,7 +120,7 @@ export default function Dreams() {
             <button className="btn" type="button" onClick={setCustomBalance}>Save total</button>
           </div>
 
-          <label className="label" htmlFor="dreams-adjustment">Adjustment amount</label>
+          <label className="label" htmlFor="dreams-adjustment">Amount</label>
           <input
             id="dreams-adjustment"
             className="input"
@@ -132,8 +132,8 @@ export default function Dreams() {
             onChange={(event) => setAmount(event.target.value)}
           />
           <div className="dreamsActionRow" style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-            <button className="btn" type="button" onClick={() => applyAmount(1)}>Add to box</button>
-            <button className="btn" type="button" onClick={() => applyAmount(-1)}>Remove from box</button>
+            <button className="btn" type="button" onClick={() => applyAmount(1)}>Add amount</button>
+            <button className="btn" type="button" onClick={() => applyAmount(-1)}>Subtract amount</button>
           </div>
         </div>
       </section>
