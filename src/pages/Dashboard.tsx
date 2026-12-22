@@ -328,9 +328,6 @@ export default function Dashboard() {
   const weeklyProfit = sales.reduce(
     (total, sale) => sale.dateISO >= weekStartISO && sale.dateISO <= todayISO ? total + sale.profit : total,
     0,
-  ) - profitAdjustments.reduce(
-    (total, adjustment) => adjustment.dateISO >= weekStartISO && adjustment.dateISO <= todayISO ? total + adjustment.amount : total,
-    0,
   );
   const weeklyRevenueProgress = Math.min(100, (weeklyRevenue / WEEKLY_REVENUE_GOAL) * 100);
   const weeklyProfitProgress = Math.max(0, Math.min(100, (weeklyProfit / WEEKLY_PROFIT_GOAL) * 100));
@@ -340,6 +337,11 @@ export default function Dashboard() {
   const monthlyProfitProgress = Math.max(0, Math.min(100, (currentMonthProfit / MONTHLY_PROFIT_GOAL) * 100));
   const monthlyProfitRemaining = Math.max(0, MONTHLY_PROFIT_GOAL - currentMonthProfit);
   const monthLabel = now.toLocaleDateString(undefined, { month: "long", year: "numeric" });
+  const currentMonthKey = ymKey(startOfMonth(now));
+  const currentMonthReturns = profitAdjustments.reduce(
+    (total, adjustment) => adjustment.dateISO.slice(0, 7) === currentMonthKey ? total + adjustment.amount : total,
+    0,
+  );
   const rollingSales = useMemo(() => {
     const periods = [
       { key: "24h", label: "Last 24 hours", duration: 24 * 60 * 60 * 1000 },
@@ -359,14 +361,10 @@ export default function Dashboard() {
         label: period.label,
         count: matchingSales.length,
         revenue: matchingSales.reduce((total, sale) => total + (Number.isFinite(sale.revenue) ? sale.revenue : 0), 0),
-        profit: matchingSales.reduce((total, sale) => total + (Number.isFinite(sale.profit) ? sale.profit : 0), 0) -
-          profitAdjustments.reduce((total, adjustment) => {
-            const adjustmentTime = new Date(`${adjustment.dateISO}T00:00:00`).getTime();
-            return adjustmentTime >= start && adjustmentTime <= currentTime ? total + adjustment.amount : total;
-          }, 0),
+        profit: matchingSales.reduce((total, sale) => total + (Number.isFinite(sale.profit) ? sale.profit : 0), 0),
       };
     });
-  }, [sales, profitAdjustments, now]);
+  }, [sales, now]);
 
   const NebulaMark = () => (
     <div className="dash-nebulaMark" aria-hidden="true">
@@ -455,6 +453,12 @@ export default function Dashboard() {
               <strong>{money(currentMonthProfit)}</strong>
               <span>of {money(MONTHLY_PROFIT_GOAL)}</span>
             </div>
+            {currentMonthReturns > 0 ? (
+              <div className="dash-goalReturns" aria-label={`Returns deducted this month: ${money(currentMonthReturns)}`}>
+                <span>Returns deducted this month</span>
+                <strong>-{money(currentMonthReturns)}</strong>
+              </div>
+            ) : null}
             <div
               className="dash-weekGoalTrack"
               role="progressbar"
@@ -1122,6 +1126,26 @@ export default function Dashboard() {
 
         .dash-goalItem .dash-weekGoalTotals span {
           font-size: .68rem;
+        }
+
+        .dash-goalReturns {
+          grid-column: 1 / -1;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 8px;
+          padding: 6px 8px;
+          border: 1px solid rgba(255, 183, 151, .2);
+          border-radius: 9px;
+          background: rgba(255, 157, 132, .07);
+          color: rgba(255, 219, 205, .78);
+          font-size: .68rem;
+        }
+
+        .dash-goalReturns strong {
+          color: #ffd1bc;
+          font-variant-numeric: tabular-nums;
+          white-space: nowrap;
         }
 
         .dash-goalItem .dash-weekGoalTrack,
