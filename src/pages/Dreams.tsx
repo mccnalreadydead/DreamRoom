@@ -1,12 +1,23 @@
 import { useEffect, useState } from "react";
 import { formatMoney } from "../lib/money";
 import { getDreamsBalance, setDreamsBalance } from "../lib/store";
+import { supabase } from "../supabaseClient";
+
+function localDateISO() {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+}
 
 export default function Dreams() {
   const [balance, setBalance] = useState(() => getDreamsBalance());
   const [balanceInput, setBalanceInput] = useState(() => String(getDreamsBalance()));
   const [amount, setAmount] = useState("");
   const [error, setError] = useState("");
+  const [returnDate, setReturnDate] = useState(localDateISO);
+  const [returnAmount, setReturnAmount] = useState("");
+  const [returnError, setReturnError] = useState("");
+  const [returnSaved, setReturnSaved] = useState("");
+  const [savingReturn, setSavingReturn] = useState(false);
 
   useEffect(() => {
     const refresh = () => {
@@ -53,6 +64,35 @@ export default function Dreams() {
     setAmount("");
   }
 
+  async function saveReturn() {
+    const parsedAmount = Number(returnAmount);
+    if (!returnDate || !Number.isFinite(parsedAmount) || parsedAmount <= 0) {
+      setReturnError("Enter a return date and an amount greater than $0.");
+      setReturnSaved("");
+      return;
+    }
+
+    setSavingReturn(true);
+    setReturnError("");
+    setReturnSaved("");
+    try {
+      const { error: insertError } = await supabase
+        .from("profit_adjustments")
+        .insert({
+          adjustment_date: returnDate,
+          amount: Math.round(parsedAmount * 100) / 100,
+        });
+      if (insertError) throw insertError;
+
+      setReturnAmount("");
+      setReturnSaved(`Return saved. ${formatMoney(parsedAmount)} will be deducted from ${new Date(`${returnDate}T00:00:00`).toLocaleDateString(undefined, { month: "long", year: "numeric" })} profit.`);
+    } catch (e: unknown) {
+      setReturnError(e instanceof Error ? e.message : "Could not save return.");
+    } finally {
+      setSavingReturn(false);
+    }
+  }
+
   return (
     <div className="page dreamsPage">
       <style>{`
@@ -88,6 +128,10 @@ export default function Dreams() {
         .dreamsForm .input:focus { border-color: rgba(var(--dream-accent), .52); box-shadow: 0 0 0 3px rgba(var(--dream-accent), .1); }
         .dreamsForm .btn { border-color: rgba(var(--dream-accent), .28); background: rgba(var(--dream-accent), .075); }
         .dreamsForm .btn:hover { border-color: rgba(var(--dream-accent), .55); background: rgba(var(--dream-accent), .14); }
+        .dreamsReturns { margin-top: 14px; }
+        .dreamsReturns h2 { margin: 0; }
+        .dreamsReturnDescription { margin: 6px 0 0; color: rgba(245,242,224,.68); font-size: .9rem; }
+        .dreamsReturnMessage { color: rgba(245,242,224,.9); font-size: .88rem; overflow-wrap: anywhere; }
         @media (max-width: 520px) {
           .dreamsHero { padding: 18px; }
           .dreamsForm .dreamsActionRow { display: grid !important; grid-template-columns: 1fr; }
@@ -135,6 +179,38 @@ export default function Dreams() {
             <button className="btn" type="button" onClick={() => applyAmount(1)}>Add amount</button>
             <button className="btn" type="button" onClick={() => applyAmount(-1)}>Subtract amount</button>
           </div>
+        </div>
+      </section>
+
+      <section className="card dreamsVault dreamsReturns" aria-labelledby="returns-title">
+        <h2 id="returns-title">Return</h2>
+        <p className="dreamsReturnDescription">Deduct a return from profit for its month. Revenue stays unchanged.</p>
+        <div className="dreamsForm" style={{ display: "grid", gap: 10 }}>
+          <label className="label" htmlFor="return-date">Return date</label>
+          <input
+            id="return-date"
+            className="input"
+            type="date"
+            value={returnDate}
+            onChange={(event) => setReturnDate(event.target.value)}
+          />
+
+          <label className="label" htmlFor="return-amount">Profit to deduct</label>
+          <input
+            id="return-amount"
+            className="input"
+            type="number"
+            min="0.01"
+            step="0.01"
+            inputMode="decimal"
+            value={returnAmount}
+            onChange={(event) => setReturnAmount(event.target.value)}
+          />
+          <button className="btn" type="button" onClick={saveReturn} disabled={savingReturn}>
+            {savingReturn ? "Saving…" : "Return"}
+          </button>
+          {returnError ? <div className="dreamsReturnMessage" role="alert">{returnError}</div> : null}
+          {returnSaved ? <div className="dreamsReturnMessage" role="status">{returnSaved}</div> : null}
         </div>
       </section>
     </div>

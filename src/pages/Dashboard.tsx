@@ -11,6 +11,11 @@ type ProfitRow = {
   revenue: number;
 };
 
+type ProfitAdjustment = {
+  dateISO: string;
+  amount: number;
+};
+
 type MonthlyRecord = {
   key: string;
   label: string;
@@ -61,6 +66,7 @@ function labelMonth(d: Date) {
 
 export default function Dashboard() {
   const [sales, setSales] = useState<ProfitRow[]>([]);
+  const [profitAdjustments, setProfitAdjustments] = useState<ProfitAdjustment[]>([]);
   const [range, setRange] = useState<RangeKey>("6");
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState("");
@@ -71,15 +77,29 @@ export default function Dashboard() {
     setErr("");
 
     try {
-      const salesRes = await supabase
-        .from("sales")
-        .select("id,sale_date,created_at,total_revenue")
-        .order("sale_date", { ascending: false })
-        .limit(2000);
+      const [salesRes, adjustmentsRes] = await Promise.all([
+        supabase
+          .from("sales")
+          .select("id,sale_date,created_at,total_revenue")
+          .order("sale_date", { ascending: false })
+          .limit(2000),
+        supabase
+          .from("profit_adjustments")
+          .select("adjustment_date,amount"),
+      ]);
 
       if (salesRes.error) throw salesRes.error;
 
       const salesRows = (salesRes.data as any[]) ?? [];
+      if (adjustmentsRes.error) {
+        setProfitAdjustments([]);
+        setErr(`Could not load return adjustments: ${adjustmentsRes.error.message}`);
+      } else {
+        setProfitAdjustments(((adjustmentsRes.data as any[]) ?? []).map((row) => ({
+          dateISO: String(row.adjustment_date).slice(0, 10),
+          amount: Number(row.amount),
+        })));
+      }
       const saleIds = salesRows.map((s) => s.id).filter(Boolean);
 
       if (!saleIds.length) {
@@ -125,6 +145,7 @@ export default function Dashboard() {
     } catch (e: any) {
       setErr(e?.message ?? String(e));
       setSales([]);
+      setProfitAdjustments([]);
     } finally {
       setLoading(false);
     }
@@ -162,19 +183,19 @@ export default function Dashboard() {
     if (range === "6") return { start: addMonths(curStart, -5), count: 6, title: "Last 6 Months" };
     if (range === "12") return { start: addMonths(curStart, -11), count: 12, title: "Last 12 Months" };
 
-    const earliest = sales.reduce<Date | null>((min, s) => {
-      const d = getDate(s);
-      if (!d) return min;
-      const month = startOfMonth(d);
-      if (!min || month.getTime() < min.getTime()) return month;
-      return min;
-    }, null);
+    const earliest = [...sales.map(getDate), ...profitAdjustments.map((adjustment) => new Date(`${adjustment.dateISO}T00:00:00`))]
+      .filter((d): d is Date => d !== null && Number.isFinite(d.getTime()))
+      .reduce<Date | null>((min, d) => {
+        const month = startOfMonth(d);
+        if (!min || month.getTime() < min.getTime()) return month;
+        return min;
+      }, null);
 
     const start = earliest ?? curStart;
     const diff = (curStart.getFullYear() - start.getFullYear()) * 12 + (curStart.getMonth() - start.getMonth());
     const count = Math.max(1, diff + 1);
     return { start, count, title: "All Time" };
-  }, [sales, range, now]);
+  }, [sales, profitAdjustments, range, now]);
 
   const monthly = useMemo(() => {
     const { start, count } = monthWindow;
@@ -194,8 +215,15 @@ export default function Dashboard() {
       if (map.has(key)) map.get(key)!.total += getProfit(s);
     }
 
+    for (const adjustment of profitAdjustments) {
+      const d = new Date(`${adjustment.dateISO}T00:00:00`);
+      if (!Number.isFinite(d.getTime())) continue;
+      const key = ymKey(startOfMonth(d));
+      if (map.has(key)) map.get(key)!.total -= adjustment.amount;
+    }
+
     return months;
-  }, [sales, monthWindow]);
+  }, [sales, profitAdjustments, monthWindow]);
 
   const currentMonthProfit = useMemo(() => {
     const key = ymKey(startOfMonth(now));
@@ -221,8 +249,23 @@ export default function Dashboard() {
       records.set(key, record);
     }
 
+    for (const adjustment of profitAdjustments) {
+      const [year, month] = adjustment.dateISO.split("-").map(Number);
+      if (!Number.isInteger(year) || !Number.isInteger(month) || month < 1 || month > 12) continue;
+
+      const key = `${year}-${String(month).padStart(2, "0")}`;
+      const record = records.get(key) ?? {
+        key,
+        label: `${MONTH_NAMES[month - 1]} ${year}`,
+        profit: 0,
+        revenue: 0,
+      };
+      record.profit -= adjustment.amount;
+      records.set(key, record);
+    }
+
     return Array.from(records.values());
-  }, [sales]);
+  }, [sales, profitAdjustments]);
 
   const recordRevenueMonth = monthlyRecords.reduce<MonthlyRecord | null>(
     (best, record) => !best || record.revenue > best.revenue ? record : best,
@@ -285,13 +328,16 @@ export default function Dashboard() {
   const weeklyProfit = sales.reduce(
     (total, sale) => sale.dateISO >= weekStartISO && sale.dateISO <= todayISO ? total + sale.profit : total,
     0,
+  ) - profitAdjustments.reduce(
+    (total, adjustment) => adjustment.dateISO >= weekStartISO && adjustment.dateISO <= todayISO ? total + adjustment.amount : total,
+    0,
   );
   const weeklyRevenueProgress = Math.min(100, (weeklyRevenue / WEEKLY_REVENUE_GOAL) * 100);
-  const weeklyProfitProgress = Math.min(100, (weeklyProfit / WEEKLY_PROFIT_GOAL) * 100);
+  const weeklyProfitProgress = Math.max(0, Math.min(100, (weeklyProfit / WEEKLY_PROFIT_GOAL) * 100));
   const weeklyRevenueRemaining = Math.max(0, WEEKLY_REVENUE_GOAL - weeklyRevenue);
   const weeklyProfitRemaining = Math.max(0, WEEKLY_PROFIT_GOAL - weeklyProfit);
   const weekLabel = `${weekStart.toLocaleDateString(undefined, { month: "short", day: "numeric" })} – ${weekEnd.toLocaleDateString(undefined, { month: "short", day: "numeric" })}`;
-  const monthlyProfitProgress = Math.min(100, (currentMonthProfit / MONTHLY_PROFIT_GOAL) * 100);
+  const monthlyProfitProgress = Math.max(0, Math.min(100, (currentMonthProfit / MONTHLY_PROFIT_GOAL) * 100));
   const monthlyProfitRemaining = Math.max(0, MONTHLY_PROFIT_GOAL - currentMonthProfit);
   const monthLabel = now.toLocaleDateString(undefined, { month: "long", year: "numeric" });
   const rollingSales = useMemo(() => {
@@ -313,10 +359,14 @@ export default function Dashboard() {
         label: period.label,
         count: matchingSales.length,
         revenue: matchingSales.reduce((total, sale) => total + (Number.isFinite(sale.revenue) ? sale.revenue : 0), 0),
-        profit: matchingSales.reduce((total, sale) => total + (Number.isFinite(sale.profit) ? sale.profit : 0), 0),
+        profit: matchingSales.reduce((total, sale) => total + (Number.isFinite(sale.profit) ? sale.profit : 0), 0) -
+          profitAdjustments.reduce((total, adjustment) => {
+            const adjustmentTime = new Date(`${adjustment.dateISO}T00:00:00`).getTime();
+            return adjustmentTime >= start && adjustmentTime <= currentTime ? total + adjustment.amount : total;
+          }, 0),
       };
     });
-  }, [sales, now]);
+  }, [sales, profitAdjustments, now]);
 
   const NebulaMark = () => (
     <div className="dash-nebulaMark" aria-hidden="true">
@@ -606,12 +656,12 @@ export default function Dashboard() {
         <div className="dash-chartWrap">
           <div className="dash-chart">
             {chartMonthly.map((item, idx) => {
-              const height = Math.max((item.total / maxBar) * 100, 6);
+              const height = item.total > 0 ? Math.max((item.total / maxBar) * 100, 6) : 0;
               return (
                 <div key={idx} className="dash-barItem">
                   <div className="dash-barValue">{money(item.total)}</div>
                   <div className="dash-barTrack">
-                    <div className="dash-bar" style={{ height: `${height}%` }} title={`${item.label}: ${money(item.total)}`} />
+                    <div className="dash-bar" style={{ height: `${height}%`, minHeight: item.total > 0 ? "10%" : 0 }} title={`${item.label}: ${money(item.total)}`} />
                   </div>
                   <div className="dash-barLabel">{item.label}</div>
                 </div>
